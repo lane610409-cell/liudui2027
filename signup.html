@@ -580,14 +580,15 @@ function adminView() {
 }
 async function exportCsv() {
   var dl = null; try { dl = await window.claude.use("downloads"); } catch (e) {}
-  if (!dl) { S.loadNote = "此檢視無法下載檔案。"; render(); return; }
+
   var head = ["編號", "組別", "場次", "人數", "聯絡人", "手機", "Email", "隊名／單位", "所屬堆", "單位類型／國籍", "隊員／孩子", "出生年", "體驗項目", "法定代理人", "備註", "狀態", "報名時間"];
   var rows = filtered().map(function (it) {
     var d = it.data || {}, e = EV[it.eventId];
     return [it.code, e ? e.name : it.eventId, slotLabel(it.eventId, it.slotId), it.n, d.聯絡人, d.手機, d.Email, d.隊名, d.所屬堆, d.單位類型 || d.國籍, (d.隊員 || d.孩子 || []).join("、"), d.出生年, d.項目, d.法定代理人, d.備註, statusOf(it)[0], new Date(it.ts).toLocaleString("zh-TW")];
   });
   var csv = [head].concat(rows).map(function (r) { return r.map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; }).join(","); }).join("\r\n");
-  try { await dl.save({ filename: "報名名單.csv", data: "﻿" + csv }); } catch (x) { if (x && x.code !== "declined") { S.loadNote = "匯出失敗。"; render(); } }
+  if (dl) { try { await dl.save({ filename: "報名名單.csv", data: "﻿" + csv }); } catch (x) { if (x && x.code !== "declined") { S.loadNote = "匯出失敗。"; render(); } } return; }
+  var url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" })), a = document.createElement("a"); a.href = url; a.download = "報名名單.csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
 }
 
 /* ---------- 事件 ---------- */

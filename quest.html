@@ -293,7 +293,7 @@ function wheelHtml() {
   }
   h += "<hr style='border:0;border-top:1px solid var(--line);width:100%'><div class='lab' style='font-weight:700'>個人專屬祈福卡</div>";
   h += '<div class="themes">' + THEMES.map(function (t, i) { return '<label><input type="radio" name="theme" value="' + i + '"' + (S.theme === i ? " checked" : "") + ">" + t[0] + "</label>"; }).join("") + "</div>";
-  h += '<input type="file" id="photo" accept="image/*"><input type="text" id="cardname" placeholder="寫上您的名字（選填）" value="' + esc(S.cardName || "") + '"><canvas class="card" id="cardcv" width="600" height="800"></canvas><div class="row" style="justify-content:center"><button class="btn" data-act="savecard">下載祈福卡</button></div>';
+  h += '<input type="file" id="photo" accept="image/*"><input type="text" id="cardname" placeholder="寫上您的名字（選填）" value="' + esc(S.cardName || "") + '"><canvas id="cardcv" width="600" height="800" hidden></canvas><img class="card" id="cardimg" alt="個人專屬祈福卡" style="width:100%;max-width:300px;border-radius:10px;margin:0 auto;display:block;border:1px solid var(--line)"><div class="row" style="justify-content:center"><button class="btn" data-act="savecard">下載祈福卡</button></div>';
   return h;
 }
 
@@ -317,7 +317,7 @@ function spin() {
   var b = document.querySelector('[data-act="spin"]'); if (b) b.disabled = true;
 }
 function drawCard() {
-  var cv = el("cardcv"); if (!cv) return; var ctx = cv.getContext("2d"), t = THEMES[S.theme];
+  var cv = el("cardcv"); if (!cv) return; if (document.fonts && !drawCard.f) { drawCard.f = 1; document.fonts.ready.then(drawCard); } var ctx = cv.getContext("2d"), t = THEMES[S.theme];
   ctx.fillStyle = t[2]; ctx.fillRect(0, 0, 600, 800); ctx.strokeStyle = t[1]; ctx.lineWidth = 8; ctx.strokeRect(24, 24, 552, 752);
   ctx.fillStyle = t[1]; ctx.font = "900 64px 'Noto Serif TC', serif"; ctx.textAlign = "center"; ctx.fillText("六堆伯公祭", 300, 120);
   ctx.font = "700 34px 'Noto Sans TC', sans-serif"; ctx.fillText("祈福　" + t[0], 300, 180);
@@ -328,6 +328,7 @@ function drawCard() {
     ctx.restore(); ctx.beginPath(); ctx.arc(300, 400, 170, 0, 7); ctx.lineWidth = 10; ctx.strokeStyle = t[1]; ctx.stroke();
     ctx.fillStyle = t[1]; ctx.font = "700 40px 'Noto Sans TC', sans-serif"; ctx.fillText(S.cardName || "", 300, 650);
     ctx.font = "500 26px 'Noto Sans TC', sans-serif"; ctx.fillText("伯公迎進庄，炮響福臨門", 300, 710); ctx.fillText("116.2.20–21　六堆紀念公園", 300, 748);
+    var ci = el("cardimg"); if (ci) { try { ci.src = cv.toDataURL("image/png"); } catch (e) {} }
   };
   if (S.photo) { var im = new Image(); im.onload = function () { draw(im); }; im.src = S.photo; } else draw(null);
 }
@@ -378,8 +379,15 @@ document.addEventListener("click", async function (ev) {
   if (t.id === "gback") { el("gameOv").hidden = true; if (S.gamePrize && !(S.pass && S.pass.prize)) { var gp = S.gamePrize; await stamp(5, { prize: { id: gp.id, name: gp.name, at: Date.now() } }); } S.open = 5; render(); return; }
   if (d.act === "savecard") {
     var dl = null; try { dl = await window.claude.use("downloads"); } catch (e) {}
-    var cv = el("cardcv"); if (!dl || !cv) { S.msg = "此裝置無法下載，請以螢幕截圖保存。"; render(); return; }
-    cv.toBlob(async function (bl) { try { await dl.save({ filename: "祈福卡.png", data: bl }); } catch (e) {} }, "image/png"); return;
+    var cv = el("cardcv"); if (!cv) return;
+    cv.toBlob(async function (bl) {
+      if (dl) { try { await dl.save({ filename: "祈福卡.png", data: bl }); return; } catch (e) {} }
+      var file = null; try { file = new File([bl], "祈福卡.png", { type: "image/png" }); } catch (e) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "六堆伯公祭祈福卡" }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+      var url = URL.createObjectURL(bl), a = document.createElement("a"); a.href = url; a.download = "祈福卡.png"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      S.msg = "若沒有開始下載，請長按上方祈福卡圖片，選擇「加入照片」或「儲存影像」。"; render();
+    }, "image/png"); return;
   }
   if (d.act === "find") { S.query = el("q").value; render(); return; }
   if (d.redeem) { try { await S.db.doc("redeemed/" + d.redeem).set({ at: Date.now() }); } catch (e) { S.msg = "核銷失敗。"; render(); } return; }
