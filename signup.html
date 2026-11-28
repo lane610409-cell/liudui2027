@@ -112,11 +112,12 @@ td.wrap-ok { white-space: normal; min-width: 180px; }
 var STACKS = ["前堆", "中堆", "後堆", "先鋒堆", "左堆", "右堆", "其他／不確定"];
 var D20 = "2/20（六）", D21 = "2/21（日）";
 function mk(id, label, cap) { return { id: id, label: label, cap: cap }; }
-var DIY_ITEMS = ["釀造", "米食", "植物染", "客家花布包", "祈福布品壓印"];
+var DIY_ITEMS = ["釀造", "米食", "祈福布品壓印", "星球燈籠", "盤花馬賽克杯墊", "窗花框"];
 var diySlots = [];
 DIY_ITEMS.forEach(function (it, i) {
+  var times = i >= 4 ? [["10:30", "1030"], ["11:30", "1130"], ["14:00", "1400"], ["15:00", "1500"]] : [["10:30", "1030"], ["14:00", "1400"]];
   [[D20, "0220"], [D21, "0221"]].forEach(function (d) {
-    [["10:30", "1030"], ["14:00", "1400"]].forEach(function (t) {
+    times.forEach(function (t) {
       diySlots.push({ id: "d" + i + "-" + d[1] + "-" + t[1], label: d[0] + " " + t[0], cap: 40, item: it });
     });
   });
@@ -130,33 +131,30 @@ var kidSlots = [];
 var EVENTS = [
   { id: "brave", cat: "comp", name: "勇士組", sub: "個人尖炮城", kind: "person", unit: "組", minYear: 2014, minorBelow: 2009,
     rule: "一人一隊，13 歲以上。聯炮 5 串、2 分鐘，炮籠高 8 公尺，傳統炮城每輪同時 6 人。",
-    slots: [mk("0220-1030", D20 + " 10:30（13 歲以上）", 120)] },
+    slots: [mk("0220-1330", D20 + " 13:30（13:00 檢錄）", 120)] },
   { id: "mulan", cat: "comp", name: "花木蘭組", sub: "女子個人尖炮城", kind: "person", unit: "組", female: true, minYear: 2014, minorBelow: 2009,
     rule: "一人一隊，限 13 歲以上女性。聯炮 5 串、2 分鐘，炮籠高 6 公尺。",
-    slots: [mk("0221-1000", D21 + " 10:00", 60)] },
+    slots: [mk("0221-1330", D21 + " 13:30（13:00 檢錄）", 60)] },
   { id: "cloud", cat: "comp", name: "雲霄組", sub: "團體尖炮城", kind: "team", unit: "隊", size: 5, teamType: "stack", minorBelow: 2009,
     rule: "每隊 5 人（隊長 1、隊員 4），16 歲以上，登錄所屬的堆。聯炮 12 串、2 分鐘；初賽 8 公尺、決賽 10 公尺。隊伍至少 2 人輪流丟炮。限 150 隊，依報名先後錄取。", adult: true,
-    slots: [mk("0220-1300", D20 + " 13:00 初賽", 150)] },
+    slots: [mk("0220-1500", D20 + " 15:00 初賽（14:00 檢錄）", 150)] },
   { id: "intl", cat: "comp", name: "國際組", sub: "外籍友人團體賽", kind: "team", unit: "隊", size: 3, teamType: "intl", minorBelow: 2009,
     rule: "每隊 3 人，至少 2 人為非台灣國籍，16 歲以上，由一個堆認親帶隊。聯炮 10 串、3 分鐘，炮籠高 6 公尺。", adult: true, intl: true,
-    slots: [mk("0220-1730", D20 + " 17:30 夜間賽", 24)] },
+    slots: [mk("0220-1500", D20 + " 15:00（14:30 檢錄）", 24)] },
   { id: "org", cat: "comp", name: "機關組", sub: "政府機關團體", kind: "team", unit: "隊", size: 3, teamType: "org", minorBelow: 2009,
     rule: "每隊 3 人，限政府機關團體報名，16 歲以上。聯炮 10 串、3 分鐘，炮籠高 6 公尺。", adult: true,
-    slots: [mk("0221-1000", D21 + " 10:00", 24)] },
+    slots: [mk("0221-1430", D21 + " 14:30（14:00 檢錄）", 24)] },
   { id: "pan-t", cat: "pan", name: "傳統盤花組", sub: "盤花競賽", kind: "team", unit: "組", size: 2, teamType: "pan",
     rule: "每組 2 人，以自家庭院的傳統盤花花材為主；每人限報一組（創意組與傳統組擇一）。",
-    slots: [mk("0220-1430", D20 + " 14:30", 50)] },
+    slots: [mk("0220-1400", D20 + " 14:00", 50)] },
   { id: "pan-c", cat: "pan", name: "創意盤花組", sub: "盤花競賽", kind: "person", unit: "組", noStack: true,
-    rule: "個人報名，不限花材，表達客家盤花意象；每人限報一組。",
-    slots: [mk("0220-1330", D20 + " 13:30", 30)] },
+    rule: "個人報名，花材自選，表達客家盤花意象；每人限報一組。",
+    slots: [mk("0220-1300", D20 + " 13:00", 30)] },
   { id: "pan-k", cat: "pan", name: "兒童創意盤花組", sub: "盤花競賽", kind: "person", unit: "組", noStack: true, maxAge: 12, minYear: 2015,
     rule: "12 歲以下兒童（2015 年後出生），花材與花盤由主辦單位準備。",
-    slots: [mk("0220-1330", D20 + " 13:30", 30)] },
-  { id: "bamboo", cat: "exp", name: "小小炮籠師", sub: "炮籠實作課程（6 至 16 歲）", kind: "kids", unit: "人",
-    rule: "認識尖炮城由來，由竹編師傅帶領編小炮籠，並以沙包挑戰「尖」準。全程不用火。計入好物 DIY 之 1,000 人。",
-    slots: kidSlots },
-  { id: "diy", cat: "exp", name: "客家好物 DIY", sub: "釀造、米食、植物染、客家花布包、祈福布品壓印", kind: "diy", unit: "人",
-    rule: "部分使用者付費；兩天體驗與炮籠課程合計至少 1,000 人（需求書）。每人一個場次。",
+    slots: [mk("0220-1300", D20 + " 13:00", 30)] },
+  { id: "diy", cat: "exp", name: "客家好物 DIY", sub: "釀造、米食、祈福布品壓印、星球燈籠、盤花馬賽克杯墊、窗花框", kind: "diy", unit: "人",
+    rule: "部分使用者付費；兩天體驗合計至少 1,000 人（需求書）。每人一個場次。",
     slots: diySlots }
 ];
 var CATS = [["comp", "尖炮城競賽", "依歷年賽制辦理"], ["pan", "盤花競賽", "三組各取前三名及佳作"], ["exp", "體驗課程", "分梯次報名，保留現場名額"]];
@@ -205,9 +203,9 @@ function makeLocalDb(seed, key) {
 }
 var T0 = Date.now(); function mk0(code, ev, slot, n, data, ts) { return { id: "r" + code, code: code, eventId: ev, slotId: slot, n: n, data: data, form: {}, status: "active", ts: ts }; }
 var TRIAL_SEED = {
- "reg/u2": { items: [mk0("BR-2H8KD", "brave", "0220-1030", 1, { 聯絡人: "黃建國", 手機: "0922111222", Email: "a@example.com", 出生年: 1995, 所屬堆: "先鋒堆" }, T0 - 7e6), mk0("MU-5T7QW", "mulan", "0221-1000", 1, { 聯絡人: "吳雅婷", 手機: "0933222333", Email: "b@example.com", 出生年: 2012, 性別: "女", 所屬堆: "左堆", 法定代理人: "吳先生" }, T0 - 6e6)] },
- "reg/u3": { items: [mk0("CL-9A3ZB", "cloud", "0220-1300", 1, { 聯絡人: "鍾志明", 手機: "0955333444", Email: "c@example.com", 隊名: "六堆勇士隊", 所屬堆: "中堆", 隊員: ["鍾志明", "鍾小明", "鍾美華", "劉家榮", "彭俊傑"] }, T0 - 5e6), mk0("PA-6D2NH", "pan-t", "0220-1430", 1, { 聯絡人: "邱秀蘭", 手機: "0966444555", Email: "d@example.com", 隊名: "蘭心隊", 隊員: ["邱秀蘭", "徐麗珠"] }, T0 - 4e6)] },
- "pub/u2": { slots: { "brave__0220-1030": 87, "mulan__0221-1000": 41, "cloud__0220-1300": 112, "intl__0220-1730": 18, "org__0221-1000": 15, "pan-t__0220-1430": 32, "pan-c__0220-1330": 21, "bamboo__k-0220-1030": 19 } },
+ "reg/u2": { items: [mk0("BR-2H8KD", "brave", "0220-1330", 1, { 聯絡人: "黃建國", 手機: "0922111222", Email: "a@example.com", 出生年: 1995, 所屬堆: "先鋒堆" }, T0 - 7e6), mk0("MU-5T7QW", "mulan", "0221-1330", 1, { 聯絡人: "吳雅婷", 手機: "0933222333", Email: "b@example.com", 出生年: 2012, 性別: "女", 所屬堆: "左堆", 法定代理人: "吳先生" }, T0 - 6e6)] },
+ "reg/u3": { items: [mk0("CL-9A3ZB", "cloud", "0220-1500", 1, { 聯絡人: "鍾志明", 手機: "0955333444", Email: "c@example.com", 隊名: "六堆勇士隊", 所屬堆: "中堆", 隊員: ["鍾志明", "鍾小明", "鍾美華", "劉家榮", "彭俊傑"] }, T0 - 5e6), mk0("PA-6D2NH", "pan-t", "0220-1400", 1, { 聯絡人: "邱秀蘭", 手機: "0966444555", Email: "d@example.com", 隊名: "蘭心隊", 隊員: ["邱秀蘭", "徐麗珠"] }, T0 - 4e6)] },
+ "pub/u2": { slots: { "brave__0220-1330": 87, "mulan__0221-1330": 41, "cloud__0220-1500": 112, "intl__0220-1500": 18, "org__0221-1430": 15, "pan-t__0220-1400": 32, "pan-c__0220-1300": 21 } },
  "checkin/BR-2H8KD": { at: T0 }
 };
 /* ---------- 啟動與資料訂閱 ---------- */
@@ -222,7 +220,7 @@ async function boot() {
     try { S.isAdmin = !!user.canEdit(); } catch (e) {}
     try { S.canWrite = user.can("data.write"); } catch (e) {}
   }
-  if (!db || !S.uid) { db = makeLocalDb(TRIAL_SEED, "trial_reg_v1"); S.db = db; S.uid = "u_trial"; S.isAdmin = true; S.canWrite = true; S.demo = true; S.loadNote = "試用模式：您可以完整操作報名、編修、取消、檢錄與總表，資料只存在您自己的瀏覽器，不會送給任何人。"; }
+  if (!db || !S.uid) { db = makeLocalDb(TRIAL_SEED, "trial_reg_v2"); S.db = db; S.uid = "u_trial"; S.isAdmin = true; S.canWrite = true; S.demo = true; S.loadNote = "試用模式：您可以完整操作報名、編修、取消、檢錄與總表，資料只存在您自己的瀏覽器，不會送給任何人。"; }
   var timer = setTimeout(function () { if (!S.demo) { S.loadNote = "資料載入較慢，顯示的名額可能不是最新。"; render(); } }, 10000);
   var cleared = function (snap) { if (!snap.metadata.fromCache) { clearTimeout(timer); if (!S.demo) S.loadNote = ""; } };
   var onErr = function () { clearTimeout(timer); S.loadNote = "部分資料讀取失敗。"; render(); };
