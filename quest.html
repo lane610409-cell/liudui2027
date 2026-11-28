@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style><script>window.STAFF_MODE=false;</script></head><body>
 <title>六堆伯公祭祈福闖關</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -80,6 +80,9 @@ input[type=text], input[type=file] { font: 400 16px var(--sans); padding: 9px 10
 .tabs button { flex: 1; font: 500 15px var(--sans); padding: 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
 .tabs button[aria-current="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .muted { color: var(--muted); font-size: 14px; }
+.intro { display: grid; gap: 8px; background: var(--soft); border-radius: 10px; padding: 12px 14px; }
+.intro .ir { display: grid; grid-template-columns: 5.5em 1fr; gap: 8px; font-size: 14px; line-height: 1.6; }
+.intro .ir b { color: var(--accent); }
 #gameOv{--bg:#1F2547;--panel:#FBF3E6;--accent:#C0561C;--gold:#E8B53A;--soft:#D9CDE8;--muted:#A99CC0;color-scheme:dark;
 --display:"Noto Serif TC",serif;--body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
 #gameOv .app{width:100%;max-width:440px;display:flex;flex-direction:column;gap:10px;min-height:0}
@@ -192,7 +195,9 @@ async function boot() {
   try { user = await window.claude.use("user"); db = await window.claude.use("db"); } catch (e) {}
   S.db = db;
   if (user) { try { S.uid = await user.id(); } catch (e) {} try { S.admin = !!user.canEdit(); } catch (e) {} }
-  if (!db || !S.uid) { db = makeLocalDb(TRIAL_SEED, "trial_game_v1"); S.db = db; S.uid = "u_trial"; S.admin = true; S.demo = true; S.msg = "試用模式：可完整遊玩五關，並在「服務台核銷」查看統計與兌獎。進度只存在您自己的瀏覽器。"; }
+  if (window.STAFF_MODE === false) S.admin = false;
+  if (!db || !S.uid) { db = makeLocalDb(TRIAL_SEED, "trial_game_v1"); S.db = db; S.uid = "u_trial"; S.admin = window.STAFF_MODE !== false; S.demo = true; S.msg = window.STAFF_MODE ? "工作人員後台示範：可查詢闖關卡編號、核銷兌獎與查看各關統計。示範資料只存在本機。" : (window.STAFF_MODE === false ? "示範版：可完整體驗五關，進度只存在您自己的手機。" : "試用模式：可完整遊玩五關，並在「服務台核銷」查看統計與兌獎。進度只存在您自己的瀏覽器。"); }
+  if (window.STAFF_MODE) S.tab = "staff";
   db.doc("pass/" + S.uid).onSnapshot(function (snap) { S.pass = snap.exists ? snap.data() : null; S.loaded = true; render(); }, function () { S.loaded = true; S.msg = "進度讀取失敗，請重新開啟。"; render(); });
   db.collection("redeemed").onSnapshot(function (snap) { var m = {}; snap.docs.forEach(function (d) { m[d.id] = (d.data() || {}).at || 1; }); S.redeemed = m; render(); });
   if (S.admin) db.collection("pass").onSnapshot(function (snap) { S.all = snap.docs.map(function (d) { return d.data(); }); render(); });
@@ -210,7 +215,7 @@ function stamp(n, extra) {
 /* ---------- 版面 ---------- */
 function render() {
   var tabs = el("tabs");
-  if (S.admin) { tabs.hidden = false; tabs.innerHTML = '<button data-tab="play" aria-current="' + (S.tab === "play") + '">闖關</button><button data-tab="staff" aria-current="' + (S.tab === "staff") + '">服務台核銷</button>'; } else tabs.hidden = true;
+  if (window.STAFF_MODE != null) { tabs.hidden = true; } else if (S.admin) { tabs.hidden = false; tabs.innerHTML = '<button data-tab="play" aria-current="' + (S.tab === "play") + '">闖關</button><button data-tab="staff" aria-current="' + (S.tab === "staff") + '">服務台核銷</button>'; } else tabs.hidden = true;
   var h = "";
   if (S.msg) h += '<div class="notice" style="margin-top:12px">' + esc(S.msg) + "</div>";
   if (S.tab === "staff" && S.admin) h += staffView(); else h += playView();
@@ -218,12 +223,14 @@ function render() {
   initWheel(); drawCard(); drawQr();
 }
 function stampBar() {
-  var names = ["迎福", "祈福", "傳福", "惜福", "集福"], st = (S.pass && S.pass.stamps) || {};
+  var names = ["迎福", "傳福", "惜福", "祈福", "集福"], st = (S.pass && S.pass.stamps) || {};
   return '<div class="stamps">' + names.map(function (n, i) { return '<div class="stamp ' + (st[i + 1] ? "on" : "") + '"><i>' + (st[i + 1] ? "福" : i + 1) + "</i>" + n + "</div>"; }).join("") + "</div>";
 }
+var INTRO = {1: ["迎福", "走過迎福門，到服務台領取祈福卡（就是闖關卡），御守、客家藍衫、山形吊牌三款造型任選。", "掃祈福卡上的 QR Code，開啟這個闖關頁。", "關主蓋「迎」章"], 2: ["傳福", "抽一支客語吉祥話籤，由客語志工帶唸，再由您用客語大聲唸出來；吉祥話可以抄在祈福卡背面，當作祝福的開頭。", "先看看今天要唸的吉祥話。", "唸出吉祥話，蓋「傳」章"], 3: ["惜福", "用新丁花、夜合、含笑、樹蘭、桂花等庭院花卉，在小碟上擺一盤祈福盤花，約 5 分鐘；作品可帶回，或放上福廠供桌供奉伯公。", "在下方的盤子上先試擺一盤。", "完成盤花，蓋「惜」章"], 4: ["祈福", "在祈福橋前寫下心願；出示前三章，在橋口領取祈福御守；過橋參拜伯公、御守過香爐；下橋以大型祈福筊擲筊。", "擲筊求一支福氣籤，連續三個聖筊另得市集券。", "擲筊後，蓋「祈」章"], 5: ["集福", "在下橋處驗明前四章，玩線上攻炮城兌換祈福好禮，再把祈福卡用紅繩綁上祈福燈籠牆，完成五福。", "線上攻炮城開獎，並製作個人專屬祈福卡。", "蓋「集」章、兌獎並綁卡"]};
+function intro(n) { var x = INTRO[n]; return '<div class="intro"><div class="ir"><b>現場怎麼玩</b><span>' + x[1] + '</span></div><div class="ir"><b>手機上</b><span>' + x[2] + '</span></div><div class="ir"><b>過關</b><span>' + x[3] + '</span></div></div>'; }
 function station(n, title, sub, bodyHtml) {
   var st = (S.pass && S.pass.stamps) || {}, done = !!st[n], open = S.open === n;
-  return '<div class="card ' + (done ? "done" : "") + '"><button class="head" data-open="' + n + '"><span class="num">' + (done ? "✓" : n) + "</span><span>" + title + "<small>" + sub + "</small></span></button>" + (open ? '<div class="body">' + bodyHtml + "</div>" : "") + "</div>";
+  return '<div class="card ' + (done ? "done" : "") + '"><button class="head" data-open="' + n + '"><span class="num">' + (done ? "✓" : n) + "</span><span>" + title + "<small>" + sub + "</small></span></button>" + (open ? '<div class="body">' + intro(n) + bodyHtml + "</div>" : "") + "</div>";
 }
 function playView() {
   if (!S.loaded) return '<p class="muted">載入中…</p>';
@@ -234,9 +241,9 @@ function playView() {
   var n = stampsOn(S.pass);
   h += '<div class="notice">' + (n >= 5 ? "五章集滿！請到服務台出示闖關卡兌換祈福好禮。" : "已集 " + n + " 章。集滿前四章即可挑戰線上攻炮城。") + "</div>";
   h += station(1, "迎福", "走過迎福門，領取闖關卡", '<div class="row"><div class="qr" data-qr="' + esc(S.pass.code) + '"></div><div><div class="muted">闖關卡編號</div><div class="code">' + esc(S.pass.code) + '</div></div></div><p class="muted">兌獎時，請服務台掃描 QR Code 或輸入編號。</p>');
-  h += station(2, "祈福", "擲筊祈福，求一支福氣籤", tossHtml());
-  h += station(3, "傳福", "客家小老師，答對 4 題即過關", quizHtml());
-  h += station(4, "惜福", "拼出一盤祈福盤花", puzzleHtml());
+  h += station(2, "傳福", "抽一支客語吉祥話，大聲唸出來", chantHtml());
+  h += station(3, "惜福", "擺一盤祈福盤花", puzzleHtml());
+  h += station(4, "祈福", "過祈福橋參拜伯公，擲筊求籤", tossHtml());
   h += station(5, "集福", "線上攻炮城，炮籠炸開後開獎", wheelHtml());
   return h;
 }
@@ -250,17 +257,12 @@ function tossHtml() {
   if (fo) h += '<div class="fortune"><b>' + fo.t + "</b><div>" + fo.m + "</div>" + (S.pass.luckyThree ? '<div class="notice" style="margin-top:10px">連續三個聖筊！兌獎時另贈市集券一張。</div>' : "") + "</div>";
   return h;
 }
-function quizHtml() {
-  var q = S.quiz, st = (S.pass.stamps || {})[3];
-  if (st) return '<p>已通過，傳福完成。</p><div class="fortune"><b>好話連連</b><div>用客語大聲說出來，把福氣傳給身邊的人。</div></div>';
-  if (q.i >= QUIZ.length) {
-    return '<div class="big">答對 ' + q.score + " / " + QUIZ.length + "</div>" + (q.score >= 4 ? '<button class="btn" data-act="quizpass">領取第三章</button>' : '<button class="btn" data-act="quizretry">再挑戰一次</button>');
-  }
-  var it = QUIZ[q.i], h = '<div class="muted">第 ' + (q.i + 1) + " / " + QUIZ.length + ' 題</div><div class="q">' + it.q + '</div><div class="opts">';
-  it.o.forEach(function (o, k) { var cls = q.ans == null ? "" : (k === it.a ? " right" : (k === q.ans ? " wrong" : "")); h += '<button class="opt' + cls + '" data-ans="' + k + '"' + (q.ans != null ? " disabled" : "") + ">" + o + "</button>"; });
-  h += "</div>";
-  if (q.ans != null) h += '<button class="btn" data-act="quiznext">' + (q.i + 1 >= QUIZ.length ? "看結果" : "下一題") + "</button>";
-  return h;
+var CHANTS = [["添丁發財", "家中人丁興旺，財源廣進"], ["年年有餘", "每一年都有剩、過得富足"], ["出入平安", "出門回家都平平安安"], ["身體康健", "身體健康，有力氣做事"], ["食到百二", "祝福長壽，活到一百二十歲"], ["好年冬", "今年收成好、事事順利"]];
+function chantHtml() {
+  var st = (S.pass.stamps || {})[2], c = CHANTS[(S.chant == null ? (S.chant = Math.floor(Math.random() * CHANTS.length)) : S.chant)];
+  var h = '<div class="fortune"><div class="muted">今天的客語吉祥話</div><b>' + c[0] + '</b><div>' + c[1] + '</div></div>';
+  if (st) return h + '<p>已完成傳福，把這句好話送給身邊的人。</p>';
+  return h + '<div class="row" style="justify-content:center"><button class="btn ghost" data-act="chantnew">換一支籤</button><button class="btn" data-act="chantdone">我唸出來了</button></div>';
 }
 function flowerSvg(f, size) {
   var p = f.petals, s = "";
@@ -268,7 +270,7 @@ function flowerSvg(f, size) {
   return '<svg viewBox="0 0 44 44" aria-hidden="true">' + s + '<circle cx="22" cy="22" r="4.5" fill="#B9791E"/></svg>';
 }
 function puzzleHtml() {
-  var st = (S.pass.stamps || {})[4], pos = [[50, 14], [85, 40], [72, 82], [28, 82], [15, 40]];
+  var st = (S.pass.stamps || {})[3], pos = [[50, 14], [85, 40], [72, 82], [28, 82], [15, 40]];
   var filled = Object.keys(S.placed).length;
   var h = '<p class="muted">客家人以庭院花卉敬奉伯公。選一種花，再點盤子上的圓圈放上去，五種花都放齊就完成。</p><div class="plate">';
   pos.forEach(function (p, i) {
@@ -342,7 +344,7 @@ function staffView() {
   var all = S.all, n = all.length, full = all.filter(function (p) { return stampsOn(p) >= 5; }).length, got = Object.keys(S.redeemed).length;
   var per = [1, 2, 3, 4, 5].map(function (k) { return all.filter(function (p) { return p.stamps && p.stamps[k]; }).length; });
   var h = '<h2 style="font:900 22px var(--serif);margin:16px 0 8px">服務台核銷</h2><div class="kpis"><div class="kpi"><b>' + n + '</b>領卡人次</div><div class="kpi"><b>' + full + '</b>集滿五章</div><div class="kpi"><b>' + got + '</b>已兌獎</div><div class="kpi"><b>' + (n ? Math.round(full / n * 100) : 0) + '%</b>完成率</div></div>';
-  h += '<p class="muted">各關通過人數：' + ["迎福", "祈福", "傳福", "惜福", "集福"].map(function (x, i) { return x + " " + per[i]; }).join("　") + "</p>";
+  h += '<p class="muted">各關通過人數：' + ["迎福", "傳福", "惜福", "祈福", "集福"].map(function (x, i) { return x + " " + per[i]; }).join("　") + "</p>";
   h += '<div class="row"><input type="text" id="q" placeholder="輸入闖關卡編號" value="' + esc(S.query) + '" style="flex:1" autocapitalize="characters"><button class="btn" data-act="find">查詢</button></div>';
   var hit = S.query ? all.filter(function (p) { return p.code === S.query.trim().toUpperCase(); })[0] : null;
   if (S.query && !hit) h += '<p class="muted">查無此編號。</p>';
@@ -364,9 +366,11 @@ document.addEventListener("click", async function (ev) {
   if (d.act === "toss") {
     var a = Math.random() < 0.5, b = Math.random() < 0.5, name = a !== b ? "聖筊" : (a ? "笑筊" : "陰筊");
     S.toss = { a: a, b: b, name: name };
-    if (a !== b) { S.streak++; var lucky = S.streak >= 3; render(); setTimeout(function () { var f = Math.floor(Math.random() * FORTUNES.length); stamp(2, { fortune: f, luckyThree: lucky }); }, 700); } else { S.streak = 0; render(); }
+    if (a !== b) { S.streak++; var lucky = S.streak >= 3; render(); setTimeout(function () { var f = Math.floor(Math.random() * FORTUNES.length); stamp(4, { fortune: f, luckyThree: lucky }).then(function () { S.open = 5; render(); }); }, 700); } else { S.streak = 0; render(); }
     return;
   }
+  if (d.act === "chantnew") { S.chant = (S.chant + 1) % CHANTS.length; render(); return; }
+  if (d.act === "chantdone") { await stamp(2); S.open = 3; render(); return; }
   if (d.ans != null) { S.quiz.ans = +d.ans; if (+d.ans === QUIZ[S.quiz.i].a) S.quiz.score++; render(); return; }
   if (d.act === "quiznext") { S.quiz.i++; S.quiz.ans = null; render(); return; }
   if (d.act === "quizretry") { S.quiz = { i: 0, score: 0, ans: null }; render(); return; }
@@ -374,7 +378,7 @@ document.addEventListener("click", async function (ev) {
   if (d.fl) { S.sel = S.sel === d.fl ? null : d.fl; render(); return; }
   if (d.slot != null) { var i = +d.slot; if (S.placed[i]) { delete S.placed[i]; } else if (S.sel) { S.placed[i] = S.sel; S.sel = null; } render(); return; }
   if (d.act === "plateclear") { S.placed = {}; S.sel = null; render(); return; }
-  if (d.act === "platedone") { await stamp(4); S.open = 5; render(); return; }
+  if (d.act === "platedone") { await stamp(3); S.open = 4; render(); return; }
   if (d.act === "game") { var ov = el("gameOv"); ov.hidden = false; if (window.GAME_OPEN) window.GAME_OPEN(); return; }
   if (t.id === "gback") { el("gameOv").hidden = true; if (S.gamePrize && !(S.pass && S.pass.prize)) { var gp = S.gamePrize; await stamp(5, { prize: { id: gp.id, name: gp.name, at: Date.now() } }); } S.open = 5; render(); return; }
   if (d.act === "savecard") {
