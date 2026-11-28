@@ -294,7 +294,8 @@ async function recomputeAdj(cancelSet) {
 function render() {
   var who = !S.db ? esc("連線中…") : (S.demo ? (window.STAFF_MODE ? "<b>工作人員後台</b>（示範）" : "<b>示範版</b>（資料僅存在本機）") : (S.uid ? "已登入" + (S.isAdmin ? "｜<b>管理員</b>" : "") : "未登入"));
   el("who").innerHTML = who;
-  var tabs = [["home", "我要報名"], ["mine", "我的報名" + (S.mine.length ? "（" + S.mine.filter(function (i) { return i.status === "active"; }).length + "）" : "")], ["cap", "名額一覽"]];
+  var tabs = [["home", "我要報名"], ["mine", "我的報名" + (S.mine.length ? "（" + S.mine.filter(function (i) { return i.status === "active"; }).length + "）" : "")]];
+  if (showCount() && !window.STAFF_MODE) tabs.push(["cap", "名額一覽"]);
   if (window.STAFF_MODE) tabs = [["checkin", "現場檢錄"], ["admin", "報名總表"], ["cap", "名額一覽"]];
   else if (S.isAdmin && window.STAFF_MODE !== false) tabs.push(["checkin", "現場檢錄"], ["admin", "報名總表"]);
   el("nav").innerHTML = tabs.map(function (t) {
@@ -304,13 +305,15 @@ function render() {
   var v = S.view, html = "";
   if (S.loadNote && S.db) html += '<div class="notice">' + esc(S.loadNote) + "</div>";
   if (v === "home") html += homeView(); else if (v === "form") html += formView(); else if (v === "mine") html += mineView();
-  else if (v === "cap") html += capView(); else if (v === "checkin") html += checkinView(); else if (v === "admin") html += adminView();
+  else if (v === "cap") html += showCount() ? capView() : homeView(); else if (v === "checkin") html += checkinView(); else if (v === "admin") html += adminView();
   var keep = document.activeElement && document.activeElement.id;
   if (v === "form" && S.form && el("main").querySelector("form")) { return; }  /* 填寫中不重繪，避免清掉輸入 */
   el("main").innerHTML = html; drawQr(); initSigs();
   if (keep && el(keep)) { try { el(keep).focus(); } catch (e) {} }
 }
+function showCount() { return !!window.STAFF_MODE || (S.isAdmin && window.STAFF_MODE !== false); }
 function slotBlock(e, s) {
+  if (!showCount()) { var lp = left(e, s); return '<div class="slot"><div class="row"><span>' + esc(s.label) + (s.item ? "｜" + esc(s.item) : "") + '</span>' + (lp ? "" : '<span class="num">額滿</span>') + "</div></div>"; }
   var l = left(e, s), pct = Math.min(100, Math.round(used(e.id, s.id) / s.cap * 100));
   return '<div class="slot"><div class="row"><span>' + esc(s.label) + (s.item ? "｜" + esc(s.item) : "") + '</span><span class="num">' +
     (l ? "尚餘 " + l + " " + e.unit : "額滿") + ' / ' + s.cap + '</span></div><div class="bar"><i class="' + (l ? "" : "full") + '" style="width:' + pct + '%"></i></div></div>';
@@ -330,6 +333,7 @@ function homeView() {
   return out;
 }
 function summarizeSlots(e) {
+  if (!showCount()) return '<div class="slot"><div class="row"><span>共 ' + e.slots.length + " 個場次，報名時選擇</span></div></div>";
   var cap = 0, usedN = 0;
   e.slots.forEach(function (s) { cap += s.cap; usedN += Math.min(s.cap, used(e.id, s.id)); });
   var pct = Math.round(usedN / cap * 100);
@@ -353,7 +357,7 @@ function formView() {
   } else {
     slotHtml += e.slots.map(function (s, i) {
       var l = left(e, s);
-      return '<label class="' + (l ? "" : "off") + '"><input type="radio" name="slot" value="' + s.id + '"' + (l ? "" : " disabled") + (e.slots.length === 1 && l ? " checked" : "") + "> " + esc(s.label) + "（" + (l ? "尚餘 " + l : "額滿") + "）</label>";
+      return '<label class="' + (l ? "" : "off") + '"><input type="radio" name="slot" value="' + s.id + '"' + (l ? "" : " disabled") + (e.slots.length === 1 && l ? " checked" : "") + "> " + esc(s.label) + (l ? (showCount() ? "（尚餘 " + l + "）" : "") : "（額滿）") + "</label>";
     }).join("") + "</div>";
     h += '<div class="f wide"><span class="lab">場次</span>' + slotHtml + "</div>";
   }
@@ -408,7 +412,7 @@ function wireForm() {
     var box = el("diy-slots"); if (!it.value) { box.innerHTML = '<span class="sub">請先選擇體驗項目</span>'; return; }
     box.innerHTML = e.slots.filter(function (s) { return s.item === it.value; }).map(function (s) {
       var l = left(e, s);
-      return '<label class="' + (l ? "" : "off") + '"><input type="radio" name="slot" value="' + s.id + '"' + (l ? "" : " disabled") + "> " + esc(s.label) + "（" + (l ? "尚餘 " + l : "額滿") + "）</label>";
+      return '<label class="' + (l ? "" : "off") + '"><input type="radio" name="slot" value="' + s.id + '"' + (l ? "" : " disabled") + "> " + esc(s.label) + (l ? (showCount() ? "（尚餘 " + l + "）" : "") : "（額滿）") + "</label>";
     }).join("");
   });
   var kc = el("f-count");
