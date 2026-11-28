@@ -93,6 +93,17 @@ td.wrap-ok { white-space: normal; min-width: 180px; }
 .qr { width: 104px; height: 104px; padding: 4px; background: #fff; border-radius: 6px; }
 .tkrow { display: flex; gap: 14px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
 .hit { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface); display: grid; gap: 6px; }
+.chip { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 2px 10px; background: var(--track); color: var(--ink); white-space: nowrap; }
+.chip.live { background: var(--ok); color: #fff; } .chip.gold { background: var(--gold); color: #2B2118; } .chip.bad { background: var(--bad); color: #fff; } .chip.muted { color: var(--muted); }
+.turn { font-weight: 700; padding: 8px 12px; border-radius: 8px; background: var(--soft); font-size: 15px; }
+.turn.live { background: var(--ok); color: #fff; } .turn.bad { background: var(--bad); color: #fff; } .turn.gold { background: var(--soft); border: 1px solid var(--gold); } .turn.muted { color: var(--muted); background: var(--track); }
+.prog { display: grid; gap: 4px; font-size: 14px; }
+.prog .big { font: 900 22px/1.3 var(--serif); color: var(--accent); }
+.mini-prog { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ctl { display: flex; flex-wrap: wrap; gap: 6px; }
+.ctl button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.lane { display: grid; gap: 6px; }
+.lane .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; border-bottom: 1px solid var(--line); padding: 6px 0; flex-wrap: wrap; }
 @media (prefers-reduced-motion: no-preference) { .bar i { transition: width .4s; } }
 </style>
 <style id="kvtheme">
@@ -178,11 +189,15 @@ var EVENTS = [
 ];
 var CATS = [["comp", "尖炮城競賽", "依歷年賽制辦理"], ["pan", "盤花競賽", "三組各取前三名及佳作"], ["exp", "體驗課程", "分梯次報名，保留現場名額"]];
 var EV = {}; EVENTS.forEach(function (e) { EV[e.id] = e; });
+/* ---------- 賽事進度：每輪同時上場數與每輪約需分鐘（含上場、點炮、換人） ---------- */
+var RACE = { brave: { per: 6, min: 3 }, mulan: { per: 6, min: 3 }, cloud: { per: 6, min: 3 }, intl: { per: 6, min: 4 }, org: { per: 6, min: 4 } };
+var RACE_IDS = ["brave", "cloud", "intl", "mulan", "org"];
+var RST = { wait: ["未開始", ""], check: ["檢錄中", "gold"], live: ["比賽中", "live"], pause: ["暫停", "bad"], done: ["已結束", "muted"] };
 
 /* ---------- 狀態 ---------- */
 var S = { db: null, uid: null, canWrite: null, isAdmin: false, view: "home", eventId: null, form: null,
   pub: {}, adj: {}, mine: [], mineLoaded: false, cancel: {}, checkin: {}, regs: [], regsLoaded: false,
-  filter: { ev: "", q: "" }, lastCode: null, checkCode: "", checkMsg: "", loadNote: "" };
+  filter: { ev: "", q: "" }, lastCode: null, checkCode: "", checkMsg: "", loadNote: "", race: {}, noticeDraft: null };
 var el = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function key(ev, slot) { return ev + "__" + slot; }
@@ -209,6 +224,7 @@ function slotLabel(evId, slotId) {
 function makeLocalDb(seed, key) {
   var store = {}; try { store = JSON.parse(localStorage.getItem(key) || "null") || seed; } catch (e) { store = seed; }
   var subs = [];
+  window.addEventListener("storage", function (e) { if (e.key === key) { try { store = JSON.parse(e.newValue || "null") || store; } catch (x) {} notify(); } });
   function persist() { try { localStorage.setItem(key, JSON.stringify(store)); } catch (e) {} }
   function notify() { subs.slice().forEach(function (f) { f(); }); }
   function list(prefix) { var out = []; Object.keys(store).forEach(function (k) { var p = k.split("/"); if (k.indexOf(prefix + "/") === 0 && p.length === 2) out.push({ id: p[1], data: function () { return JSON.parse(JSON.stringify(store[k])); } }); }); return out; }
@@ -222,10 +238,16 @@ function makeLocalDb(seed, key) {
 }
 var T0 = Date.now(); function mk0(code, ev, slot, n, data, ts) { return { id: "r" + code, code: code, eventId: ev, slotId: slot, n: n, data: data, form: {}, status: "active", ts: ts }; }
 var TRIAL_SEED = {
- "reg/u2": { items: [mk0("BR-2H8KD", "brave", "0220-1330", 1, { 聯絡人: "黃建國", 手機: "0922111222", Email: "a@example.com", 出生年: 1995, 所屬堆: "先鋒堆" }, T0 - 7e6), mk0("MU-5T7QW", "mulan", "0221-1330", 1, { 聯絡人: "吳雅婷", 手機: "0933222333", Email: "b@example.com", 出生年: 2012, 性別: "女", 所屬堆: "左堆", 法定代理人: "吳先生" }, T0 - 6e6)] },
+ "reg/u_trial": { items: [mk0("BR-2H8KD", "brave", "0220-1330", 1, { 聯絡人: "黃建國", 手機: "0922111222", Email: "a@example.com", 出生年: 1995, 所屬堆: "先鋒堆" }, T0 - 7e6), mk0("MU-5T7QW", "mulan", "0221-1330", 1, { 聯絡人: "吳雅婷", 手機: "0933222333", Email: "b@example.com", 出生年: 2012, 性別: "女", 所屬堆: "左堆", 法定代理人: "吳先生" }, T0 - 6e6)] },
  "reg/u3": { items: [mk0("CL-9A3ZB", "cloud", "0220-1500", 1, { 聯絡人: "鍾志明", 手機: "0955333444", Email: "c@example.com", 隊名: "六堆勇士隊", 所屬堆: "中堆", 隊員: ["鍾志明", "鍾小明", "鍾美華", "劉家榮", "彭俊傑"] }, T0 - 5e6), mk0("PA-6D2NH", "pan-t", "0220-1400", 1, { 聯絡人: "邱秀蘭", 手機: "0966444555", Email: "d@example.com", 隊名: "蘭心隊", 隊員: ["邱秀蘭", "徐麗珠"] }, T0 - 4e6)] },
  "pub/u2": { slots: { "brave__0220-1330": 87, "mulan__0221-1330": 41, "cloud__0220-1500": 112, "intl__0220-1500": 18, "org__0221-1430": 15, "pan-t__0220-1400": 32, "pan-c__0220-1300": 21 } },
- "checkin/BR-2H8KD": { at: T0 }
+ "checkin/BR-2H8KD": { at: T0 },
+ "race/brave": { status: "live", round: 8, order: { "BR-2H8KD": 57 }, noshow: {}, at: T0 - 6e4 },
+ "race/cloud": { status: "check", round: 0, order: { "CL-9A3ZB": 23 }, noshow: {}, at: T0 - 3e5 },
+ "race/intl": { status: "wait", round: 0, order: {}, noshow: {}, at: T0 - 9e5 },
+ "race/mulan": { status: "wait", round: 0, order: { "MU-5T7QW": 12 }, noshow: {}, at: T0 - 9e5 },
+ "race/org": { status: "wait", round: 0, order: {}, noshow: {}, at: T0 - 9e5 },
+ "race/notice": { text: "雲霄組初賽已開始檢錄，請隊長攜帶全隊身分證件至檢錄處報到。", at: T0 - 3e5 }
 };
 /* ---------- 啟動與資料訂閱 ---------- */
 var unsubs = [];
@@ -239,7 +261,7 @@ async function boot() {
     try { S.isAdmin = !!user.canEdit(); } catch (e) {}
     try { S.canWrite = user.can("data.write"); } catch (e) {}
   }
-  if (!db || !S.uid) { db = makeLocalDb(TRIAL_SEED, "trial_reg_v2"); S.db = db; S.uid = "u_trial"; S.isAdmin = window.STAFF_MODE !== false; S.canWrite = true; S.demo = true; S.loadNote = window.STAFF_MODE ? "工作人員後台示範：可現場檢錄、查看報名總表與名額，示範資料只存在本機。" : (window.STAFF_MODE === false ? "示範版：可實際操作報名、編修與取消，資料只存在您自己的手機。" : "試用模式：您可以完整操作報名、編修、取消、檢錄與總表，資料只存在您自己的瀏覽器，不會送給任何人。"); }
+  if (!db || !S.uid) { db = makeLocalDb(TRIAL_SEED, "trial_reg_v3"); S.db = db; S.uid = "u_trial"; S.isAdmin = window.STAFF_MODE !== false; S.canWrite = true; S.demo = true; S.loadNote = window.STAFF_MODE ? "工作人員後台示範：可現場檢錄、查看報名總表與名額，示範資料只存在本機。" : (window.STAFF_MODE === false ? "示範版：可實際操作報名、編修與取消，資料只存在您自己的手機。" : "試用模式：您可以完整操作報名、編修、取消、檢錄與總表，資料只存在您自己的瀏覽器，不會送給任何人。"); }
   if (window.STAFF_MODE && S.view === "home") S.view = "checkin";
   var timer = setTimeout(function () { if (!S.demo) { S.loadNote = "資料載入較慢，顯示的名額可能不是最新。"; render(); } }, 10000);
   var cleared = function (snap) { if (!snap.metadata.fromCache) { clearTimeout(timer); if (!S.demo) S.loadNote = ""; } };
@@ -253,6 +275,9 @@ async function boot() {
   }, onErr));
   unsubs.push(db.collection("cancel").onSnapshot(function (snap) {
     var m = {}; snap.docs.forEach(function (d) { m[d.id] = true; }); S.cancel = m; render();
+  }, onErr));
+  unsubs.push(db.collection("race").onSnapshot(function (snap) {
+    var m = {}; snap.docs.forEach(function (d) { m[d.id] = d.data() || {}; }); S.race = m; render();
   }, onErr));
   unsubs.push(db.collection("checkin").onSnapshot(function (snap) {
     var m = {}; snap.docs.forEach(function (d) { m[d.id] = (d.data() || {}).at || 1; }); S.checkin = m; render();
@@ -294,10 +319,10 @@ async function recomputeAdj(cancelSet) {
 function render() {
   var who = !S.db ? esc("連線中…") : (S.demo ? (window.STAFF_MODE ? "<b>工作人員後台</b>（示範）" : "<b>示範版</b>（資料僅存在本機）") : (S.uid ? "已登入" + (S.isAdmin ? "｜<b>管理員</b>" : "") : "未登入"));
   el("who").innerHTML = who;
-  var tabs = [["home", "我要報名"], ["mine", "我的報名" + (S.mine.length ? "（" + S.mine.filter(function (i) { return i.status === "active"; }).length + "）" : "")]];
+  var tabs = [["home", "我要報名"], ["progress", "賽事進度"], ["mine", "我的報名" + (S.mine.length ? "（" + S.mine.filter(function (i) { return i.status === "active"; }).length + "）" : "")]];
   if (showCount() && !window.STAFF_MODE) tabs.push(["cap", "名額一覽"]);
-  if (window.STAFF_MODE) tabs = [["checkin", "現場檢錄"], ["admin", "報名總表"], ["cap", "名額一覽"]];
-  else if (S.isAdmin && window.STAFF_MODE !== false) tabs.push(["checkin", "現場檢錄"], ["admin", "報名總表"]);
+  if (window.STAFF_MODE) tabs = [["checkin", "現場檢錄"], ["race", "賽事控制"], ["admin", "報名總表"], ["cap", "名額一覽"]];
+  else if (S.isAdmin && window.STAFF_MODE !== false) tabs.push(["checkin", "現場檢錄"], ["race", "賽事控制"], ["admin", "報名總表"]);
   el("nav").innerHTML = tabs.map(function (t) {
     var cur = S.view === t[0] || (S.view === "form" && t[0] === "home");
     return '<button data-go="' + t[0] + '" aria-current="' + cur + '">' + t[1] + "</button>";
@@ -306,6 +331,7 @@ function render() {
   if (S.loadNote && S.db) html += '<div class="notice">' + esc(S.loadNote) + "</div>";
   if (v === "home") html += homeView(); else if (v === "form") html += formView(); else if (v === "mine") html += mineView();
   else if (v === "cap") html += showCount() ? capView() : homeView(); else if (v === "checkin") html += checkinView(); else if (v === "admin") html += adminView();
+  else if (v === "progress") html += progressView(); else if (v === "race") html += (S.isAdmin ? raceView() : progressView());
   var keep = document.activeElement && document.activeElement.id;
   if (v === "form" && S.form && el("main").querySelector("form")) { return; }  /* 填寫中不重繪，避免清掉輸入 */
   el("main").innerHTML = html; drawQr(); initSigs();
@@ -319,7 +345,7 @@ function slotBlock(e, s) {
     (l ? "尚餘 " + l + " " + e.unit : "額滿") + ' / ' + s.cap + '</span></div><div class="bar"><i class="' + (l ? "" : "full") + '" style="width:' + pct + '%"></i></div></div>';
 }
 function homeView() {
-  var out = "";
+  var out = miniProgress();
   if (S.db && S.uid && S.canWrite === false) out += '<div class="notice">目前的檢視身分無法送出報名。請向主辦單位索取可報名的連結。</div>';
   CATS.forEach(function (c) {
     out += '<div class="cat"><h2>' + c[1] + "</h2><span>" + c[2] + "</span></div><div class=\"grid\">";
@@ -496,6 +522,7 @@ async function submitForm() {
   var item = old ? Object.assign({}, old, { slotId: slot.id, n: n, data: data, form: raw, updatedAt: Date.now() }) : { id: "r" + Date.now().toString(36) + Math.floor(Math.random() * 1e4), code: newCode(e), eventId: e.id, slotId: slot.id, n: n, data: data, form: raw, status: "active", ts: Date.now() };
   try {
     await saveMine(old ? S.mine.map(function (x) { return x.code === old.code ? item : x; }) : S.mine.concat([item]));
+    if (S.demo && RACE[item.eventId] && !(raceOf(item.eventId).order || {})[item.code]) { try { var od = Object.assign({}, raceOf(item.eventId).order || {}); od[item.code] = Math.max(raceTotal(item.eventId), 1); await setRace(item.eventId, { order: od }); } catch (x) {} }
     S.lastCode = item.code; S.lastEdit = !!old; S.editCode = null; S.view = "mine"; S.form = null; render();
   } catch (x) {
     btn.disabled = false; btn.textContent = "送出報名";
@@ -524,6 +551,7 @@ function mineView() {
     var e = EV[it.eventId] || { name: it.eventId }, st = statusOf(it);
     return '<div class="ticket"><div class="tkrow"><div style="display:grid;gap:4px;min-width:0"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>' + esc(e.name) + '</b><span class="status ' + st[1] + '">' + st[0] + '</span></div>' +
       '<div class="code">' + esc(it.code) + "</div><div>" + esc(slotLabel(it.eventId, it.slotId)) + "</div><div class=\"sub\">" + esc(describe(it)) + "　聯絡手機 " + esc((it.data || {}).手機) + '</div></div><div class="qr" data-qr="' + esc(it.code) + '"></div></div>' +
+      (it.status === "active" && myTurn(it) ? '<div class="turn ' + myTurn(it).c + '">' + esc(myTurn(it).t) + "</div>" : "") +
       (it.status === "active" ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-edit="' + it.code + '">編修報名</button><button class="btn ghost small" data-cancel="' + it.code + '">取消報名</button></div>' : "") + "</div>";
   }).join("") + "</div>";
   return h;
@@ -543,6 +571,85 @@ function capView() {
     });
   });
   return '<h2 style="margin-top:6px">名額一覽</h2><p class="sub">單位：競賽為人或隊，體驗課程為人。名額依線上報名計算，現場名額另行保留。</p><div class="tablebox"><table><thead><tr><th>項目</th><th>場次</th><th>名額</th><th>已報</th><th>尚餘</th><th>報名率</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+}
+
+/* ---------- 賽事進度 ---------- */
+function raceOf(id) { return S.race[id] || { status: "wait", round: 0, order: {}, noshow: {} }; }
+function raceTotal(id) { var e = EV[id]; return e ? used(id, e.slots[0].id) : 0; }
+function raceRounds(id) { return Math.max(1, Math.ceil(raceTotal(id) / RACE[id].per)); }
+function seqRange(id, r) { var p = RACE[id].per, a = (r - 1) * p + 1, b = Math.min(r * p, Math.max(raceTotal(id), a)); return a === b ? "第 " + a + " 號" : "第 " + a + "–" + b + " 號"; }
+function ago(t) { if (!t) return ""; var m = Math.round((Date.now() - t) / 60000); return m < 1 ? "剛剛更新" : m + " 分鐘前更新"; }
+function myTurn(it) {
+  var cf = RACE[it.eventId]; if (!cf) return null;
+  var r = raceOf(it.eventId), seq = (r.order || {})[it.code] || 0;
+  if (r.status === "done") return { t: "本組賽事已結束，請留意頒獎時間", c: "muted" };
+  if (!seq) return { t: "出賽序將於檢錄前公布", c: "" };
+  if ((r.noshow || {})[it.code]) return { t: "第 " + seq + " 號叫號未到，請立即到檢錄處", c: "bad" };
+  var mr = Math.ceil(seq / cf.per), cur = r.round || 0;
+  if (r.status === "wait") return { t: "出賽序第 " + seq + " 號（第 " + mr + " 輪），請依檢錄時間到場", c: "" };
+  if (r.status === "check") return { t: "檢錄進行中，請到檢錄處報到。您是第 " + seq + " 號（第 " + mr + " 輪）", c: "gold" };
+  if (mr < cur) return { t: "第 " + seq + " 號已出賽", c: "muted" };
+  if (mr === cur) return { t: "第 " + seq + " 號正在比賽" + (r.status === "pause" ? "（暫停中）" : ""), c: "live" };
+  if (mr === cur + 1) return { t: "下一輪就是您（第 " + seq + " 號），請立即到檢錄區準備", c: "bad" };
+  var k = mr - cur - 1; return { t: "第 " + seq + " 號，前面還有 " + k + " 輪，約 " + ((k + 1) * cf.min) + " 分鐘內上場", c: "gold" };
+}
+function raceLine(id) {
+  var r = raceOf(id), st = r.status || "wait", R = raceRounds(id), cur = r.round || 0;
+  if (st === "live" || st === "pause") return "目前第 " + cur + " 輪：" + seqRange(id, cur) + "上場" + (cur < R ? "；下一輪 " + seqRange(id, cur + 1) + "請到檢錄區準備" : "；本輪為最後一輪");
+  if (st === "check") return "檢錄中，請到檢錄處報到（" + esc(EV[id].slots[0].label) + "）";
+  if (st === "done") return "本組賽事已結束";
+  return EV[id].slots[0].label;
+}
+function noticeHtml() {
+  var n = S.race.notice; return n && n.text ? '<div class="notice"><b>現場公告</b>　' + esc(n.text) + '　<span class="sub">' + ago(n.at) + "</span></div>" : "";
+}
+function miniProgress() {
+  var hot = RACE_IDS.filter(function (id) { var s = raceOf(id).status; return s === "live" || s === "check" || s === "pause"; });
+  if (!hot.length && !(S.race.notice && S.race.notice.text)) return "";
+  return '<div class="panel" style="margin-top:6px;display:grid;gap:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">賽事進度</h3><button class="btn small" data-go="progress">看完整進度</button></div>' +
+    hot.map(function (id) { var st = RST[raceOf(id).status]; return '<div class="mini-prog"><span class="chip ' + st[1] + '">' + st[0] + "</span><b>" + esc(EV[id].name) + '</b><span class="sub" style="margin:0">' + raceLine(id) + "</span></div>"; }).join("") +
+    (S.race.notice && S.race.notice.text ? '<div class="sub" style="margin:0">公告：' + esc(S.race.notice.text) + "</div>" : "") + "</div>";
+}
+function progressView() {
+  var h = '<h2 style="margin-top:6px">賽事進度</h2><p class="sub">由檢錄處即時更新。報名後可在「我的報名」看到自己的出賽序，輪到前一輪會提醒您到檢錄區準備。</p>' + noticeHtml();
+  var mine = S.mine.filter(function (it) { return it.status === "active" && RACE[it.eventId]; });
+  if (mine.length) h += '<div class="panel" style="display:grid;gap:10px;margin-bottom:14px"><h3 style="margin:0">我的出賽</h3>' + mine.map(function (it) { var t = myTurn(it); return '<div style="display:grid;gap:4px"><b>' + esc(EV[it.eventId].name) + "　" + esc(it.code) + '</b><div class="turn ' + t.c + '">' + esc(t.t) + "</div></div>"; }).join("") + "</div>";
+  h += '<div class="grid">' + RACE_IDS.map(function (id) {
+    var e = EV[id], r = raceOf(id), st = RST[r.status || "wait"], R = raceRounds(id), cur = r.round || 0, pct = r.status === "done" ? 100 : Math.round(Math.max(0, (r.status === "live" || r.status === "pause" ? cur - 1 : 0)) / R * 100);
+    return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 style="margin:0">' + esc(e.name) + '</h3><span class="chip ' + st[1] + '">' + st[0] + '</span></div><div class="prog">' +
+      ((r.status === "live" || r.status === "pause") ? '<div class="big">第 ' + cur + " 輪" + (showCount() ? "／共 " + R + " 輪" : "") + "</div>" : "") +
+      "<div>" + raceLine(id) + '</div><div class="sub" style="margin:0">' + (showCount() ? "共 " + raceTotal(id) + " " + e.unit + "・" : "") + "每輪 " + RACE[id].per + " " + e.unit + "上場・" + ago(r.at) + "</div></div>" + (showCount() ? '<div class="bar"><i style="width:' + pct + '%"></i></div>' : "") + "</div>";
+  }).join("") + "</div>";
+  return h;
+}
+function codeBySeq(id) { var o = raceOf(id).order || {}, m = {}; Object.keys(o).forEach(function (c) { m[o[c]] = c; }); return m; }
+function regByCode(code) { return S.regs.filter(function (x) { return x.code === code; })[0]; }
+function raceView() {
+  var nd = S.noticeDraft != null ? S.noticeDraft : ((S.race.notice || {}).text || "");
+  var h = '<h2 style="margin-top:6px">賽事控制</h2><p class="sub">每輪結束後按「下一輪」，民眾手機上的進度與出賽提醒會同步更新。</p>';
+  h += '<div class="panel" style="display:grid;gap:10px;margin-bottom:14px"><div class="f"><label for="ntext">現場公告（延後、場地變更、雨天備案）</label><input id="ntext" value="' + esc(nd) + '" placeholder="例：雲霄組初賽延後 20 分鐘開始"></div><div class="ctl"><button class="btn small" data-notice="set">發布公告</button><button class="btn ghost small" data-notice="clear">清除公告</button></div></div>';
+  h += '<div class="list">' + RACE_IDS.map(function (id) {
+    var e = EV[id], r = raceOf(id), cur = r.round || 0, R = raceRounds(id), bySeq = codeBySeq(id), per = RACE[id].per, live = r.status === "live" || r.status === "pause";
+    var lane = function (rd, label) {
+      if (rd < 1 || rd > R) return "";
+      var rows = ""; for (var s = (rd - 1) * per + 1; s <= Math.min(rd * per, raceTotal(id)); s++) {
+        var code = bySeq[s], it = code ? regByCode(code) : null, d = it ? it.data || {} : {}, ns = code && (r.noshow || {})[code];
+        rows += '<div class="row"><span><b>第 ' + s + " 號</b>　" + (it ? esc(d.隊名 || d.聯絡人) + "　" + esc(code) + (S.checkin[code] ? '　<span class="status ok">已檢錄</span>' : '　<span class="status">未檢錄</span>') : '<span class="sub">（示範名單）</span>') + "</span>" +
+          (code ? '<button class="btn ' + (ns ? "" : "ghost ") + 'small" data-ns="' + id + "|" + code + '">' + (ns ? "取消未到" : "叫號未到") + "</button>" : "") + "</div>";
+      }
+      return '<div class="lane"><div class="lab">' + label + "（第 " + rd + " 輪）</div>" + rows + "</div>";
+    };
+    return '<div class="panel" style="display:grid;gap:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">' + esc(e.name) + "　<span class=\"sub\">" + esc(e.slots[0].label) + '</span></h3><span class="chip ' + RST[r.status || "wait"][1] + '">' + RST[r.status || "wait"][0] + "</span></div>" +
+      '<div class="ctl">' + Object.keys(RST).map(function (k) { return '<button class="btn ghost small" aria-pressed="' + ((r.status || "wait") === k) + '" data-rs="' + id + "|" + k + '">' + RST[k][0] + "</button>"; }).join("") + "</div>" +
+      '<div class="ctl" style="align-items:center"><button class="btn ghost small" data-rr="' + id + '|-1"' + (cur <= 1 ? " disabled" : "") + '>上一輪</button><span class="num" style="font-weight:700">第 ' + cur + " 輪／共 " + R + ' 輪</span><button class="btn" data-rr="' + id + '|1"' + (cur >= R ? " disabled" : "") + ">下一輪</button>" +
+      '<button class="btn ghost small" data-ro="' + id + '">依報名先後產生出賽序</button></div>' +
+      (live ? lane(cur, "正在比賽") + lane(cur + 1, "下一輪準備") : lane(1, "第一輪")) + "</div>";
+  }).join("") + "</div>";
+  return h;
+}
+async function setRace(id, patch) {
+  var r = Object.assign({ status: "wait", round: 0, order: {}, noshow: {} }, raceOf(id), patch, { at: Date.now() });
+  await S.db.doc("race/" + id).set(r);
 }
 
 /* ---------- 管理 ---------- */
@@ -643,8 +750,24 @@ document.addEventListener("click", async function (ev) {
     render(); return;
   }
   if (t.dataset.act === "csv") exportCsv();
+  if (S.isAdmin && (t.dataset.rs || t.dataset.rr || t.dataset.ro || t.dataset.ns || t.dataset.notice)) {
+    try {
+      if (t.dataset.rs) { var p = t.dataset.rs.split("|"), rp = { status: p[1] }; if (p[1] === "live" && !(raceOf(p[0]).round > 0)) rp.round = 1; await setRace(p[0], rp); }
+      else if (t.dataset.rr) { var q = t.dataset.rr.split("|"), R = raceRounds(q[0]), nr = Math.min(R, Math.max(1, (raceOf(q[0]).round || 0) + Number(q[1]))); await setRace(q[0], { round: nr, status: raceOf(q[0]).status === "done" ? "done" : "live" }); }
+      else if (t.dataset.ro) {
+        if (t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "再按一次確認（會重新編號）"; return; }
+        var list = activeRegs().filter(function (x) { return x.eventId === t.dataset.ro; }).sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); }), ord = {};
+        list.forEach(function (x, i) { ord[x.code] = i + 1; }); await setRace(t.dataset.ro, { order: ord, noshow: {} });
+      }
+      else if (t.dataset.ns) { var n = t.dataset.ns.split("|"), ns = Object.assign({}, raceOf(n[0]).noshow || {}); if (ns[n[1]]) delete ns[n[1]]; else ns[n[1]] = Date.now(); await setRace(n[0], { noshow: ns }); }
+      else if (t.dataset.notice) { var txt = t.dataset.notice === "set" ? (el("ntext") ? el("ntext").value.trim() : "") : ""; S.noticeDraft = null; if (txt) await S.db.doc("race/notice").set({ text: txt, at: Date.now() }); else await S.db.doc("race/notice").delete(); }
+    } catch (x) { S.loadNote = "賽事進度更新失敗，請稍後再試。"; }
+    render(); return;
+  }
 });
+setInterval(function () { if (["home", "progress", "mine", "race"].indexOf(S.view) >= 0 && !(document.activeElement && document.activeElement.id === "ntext")) render(); }, 30000);
 document.addEventListener("input", function (ev) {
+  if (ev.target.id === "ntext") { S.noticeDraft = ev.target.value; return; }
   if (ev.target.id === "fq") { S.filter.q = ev.target.value; var pos = ev.target.selectionStart; render(); var f = el("fq"); if (f) { f.focus(); try { f.setSelectionRange(pos, pos); } catch (e) {} } }
 });
 document.addEventListener("change", function (ev) { if (ev.target.id === "fev") { S.filter.ev = ev.target.value; render(); } });
