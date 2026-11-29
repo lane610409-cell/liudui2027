@@ -166,10 +166,10 @@ var EVENTS = [
     rule: "一人一隊，限 13 歲以上女性。聯炮 5 串、2 分鐘，炮籠高 6 公尺。",
     slots: [mk("0221-1330", D21 + " 13:30（13:00 檢錄）", 60)] },
   { id: "cloud", cat: "comp", name: "雲霄組", sub: "團體尖炮城", kind: "team", unit: "隊", size: 5, teamType: "stack", minorBelow: 2009,
-    rule: "每隊 5 人（隊長 1、隊員 4），16 歲以上，登錄所屬的堆。聯炮 12 串、2 分鐘；初賽 8 公尺、決賽 10 公尺。隊伍至少 2 人輪流丟炮。限 150 隊，依報名先後錄取。", adult: true,
+    rule: "每隊 5 人（隊長 1、隊員 4），16 歲以上。聯炮 12 串、2 分鐘；初賽 8 公尺、決賽 10 公尺。隊伍至少 2 人輪流丟炮。限 150 隊，依報名先後錄取。", adult: true,
     slots: [mk("0220-1500", D20 + " 15:00 初賽（14:00 檢錄）", 150)] },
   { id: "intl", cat: "comp", name: "國際組", sub: "外籍友人團體賽", kind: "team", unit: "隊", size: 3, teamType: "intl", minorBelow: 2009,
-    rule: "每隊 3 人，至少 2 人為非台灣國籍，16 歲以上，由一個堆認親帶隊。聯炮 10 串、3 分鐘，炮籠高 6 公尺。", adult: true, intl: true,
+    rule: "每隊 3 人，至少 2 人為非台灣國籍，16 歲以上。聯炮 10 串、3 分鐘，炮籠高 6 公尺。", adult: true, intl: true,
     slots: [mk("0220-1500", D20 + " 15:00（14:30 檢錄）", 24)] },
   { id: "org", cat: "comp", name: "機關組", sub: "政府機關團體", kind: "team", unit: "隊", size: 3, teamType: "org", minorBelow: 2009,
     rule: "每隊 3 人，限政府機關團體報名，16 歲以上。聯炮 10 串、3 分鐘，炮籠高 6 公尺。", adult: true,
@@ -238,8 +238,8 @@ function makeLocalDb(seed, key) {
 }
 var T0 = Date.now(); function mk0(code, ev, slot, n, data, ts) { return { id: "r" + code, code: code, eventId: ev, slotId: slot, n: n, data: data, form: {}, status: "active", ts: ts }; }
 var TRIAL_SEED = {
- "reg/u_trial": { items: [mk0("BR-2H8KD", "brave", "0220-1330", 1, { 聯絡人: "黃建國", 手機: "0922111222", Email: "a@example.com", 出生年: 1995, 所屬堆: "先鋒堆" }, T0 - 7e6), mk0("MU-5T7QW", "mulan", "0221-1330", 1, { 聯絡人: "吳雅婷", 手機: "0933222333", Email: "b@example.com", 出生年: 2012, 性別: "女", 所屬堆: "左堆", 法定代理人: "吳先生" }, T0 - 6e6)] },
- "reg/u3": { items: [mk0("CL-9A3ZB", "cloud", "0220-1500", 1, { 聯絡人: "鍾志明", 手機: "0955333444", Email: "c@example.com", 隊名: "六堆勇士隊", 所屬堆: "中堆", 隊員: ["鍾志明", "鍾小明", "鍾美華", "劉家榮", "彭俊傑"] }, T0 - 5e6), mk0("PA-6D2NH", "pan-t", "0220-1400", 1, { 聯絡人: "邱秀蘭", 手機: "0966444555", Email: "d@example.com", 隊名: "蘭心隊", 隊員: ["邱秀蘭", "徐麗珠"] }, T0 - 4e6)] },
+ "reg/u_trial": { items: [mk0("BR-2H8KD", "brave", "0220-1330", 1, { 聯絡人: "黃建國", 手機: "0922111222", Email: "a@example.com", 出生年: 1995 }, T0 - 7e6), mk0("MU-5T7QW", "mulan", "0221-1330", 1, { 聯絡人: "吳雅婷", 手機: "0933222333", Email: "b@example.com", 出生年: 2012, 性別: "女", 法定代理人: "吳先生" }, T0 - 6e6)] },
+ "reg/u3": { items: [mk0("CL-9A3ZB", "cloud", "0220-1500", 1, { 聯絡人: "鍾志明", 手機: "0955333444", Email: "c@example.com", 隊名: "六堆勇士隊", 隊員: ["鍾志明", "鍾小明", "鍾美華", "劉家榮", "彭俊傑"] }, T0 - 5e6), mk0("PA-6D2NH", "pan-t", "0220-1400", 1, { 聯絡人: "邱秀蘭", 手機: "0966444555", Email: "d@example.com", 隊名: "蘭心隊", 隊員: ["邱秀蘭", "徐麗珠"] }, T0 - 4e6)] },
  "pub/u2": { slots: { "brave__0220-1330": 87, "mulan__0221-1330": 41, "cloud__0220-1500": 112, "intl__0220-1500": 18, "org__0221-1430": 15, "pan-t__0220-1400": 32, "pan-c__0220-1300": 21 } },
  "checkin/BR-2H8KD": { at: T0 },
  "race/brave": { status: "live", round: 8, order: { "BR-2H8KD": 57 }, noshow: {}, at: T0 - 6e4 },
@@ -261,7 +261,7 @@ async function boot() {
     try { S.isAdmin = !!user.canEdit(); } catch (e) {}
     try { S.canWrite = user.can("data.write"); } catch (e) {}
   }
-  if (!db || !S.uid) { db = makeLocalDb(TRIAL_SEED, "trial_reg_v3"); S.db = db; S.uid = "u_trial"; S.isAdmin = window.STAFF_MODE !== false; S.canWrite = true; S.demo = true; S.loadNote = window.STAFF_MODE ? "工作人員後台示範：可現場檢錄、查看報名總表與名額，示範資料只存在本機。" : (window.STAFF_MODE === false ? "示範版：可實際操作報名、編修與取消，資料只存在您自己的手機。" : "試用模式：您可以完整操作報名、編修、取消、檢錄與總表，資料只存在您自己的瀏覽器，不會送給任何人。"); }
+  if (!db || !S.uid) { db = makeLocalDb(TRIAL_SEED, "trial_reg_v4"); S.db = db; S.uid = "u_trial"; S.isAdmin = window.STAFF_MODE !== false; S.canWrite = true; S.demo = true; S.loadNote = window.STAFF_MODE ? "工作人員後台示範：可現場檢錄、查看報名總表與名額，示範資料只存在本機。" : (window.STAFF_MODE === false ? "示範版：可實際操作報名、編修與取消，資料只存在您自己的手機。" : "試用模式：您可以完整操作報名、編修、取消、檢錄與總表，資料只存在您自己的瀏覽器，不會送給任何人。"); }
   if (window.STAFF_MODE && S.view === "home") S.view = "checkin";
   var timer = setTimeout(function () { if (!S.demo) { S.loadNote = "資料載入較慢，顯示的名額可能不是最新。"; render(); } }, 10000);
   var cleared = function (snap) { if (!snap.metadata.fromCache) { clearTimeout(timer); if (!S.demo) S.loadNote = ""; } };
@@ -392,7 +392,6 @@ function formView() {
     h += field("f-phone", "手機", inp("f-phone", "tel", "09xxxxxxxx", 'inputmode="numeric"'));
     h += field("f-year", "西元出生年", inp("f-year", "number", "例：1998", 'min="1930" max="2025"'), false, "以 2027 年計算年齡");
     if (e.female) h += '<div class="f"><span class="lab">性別</span><div class="opts"><label><input type="radio" name="gender" value="女"> 女</label><label><input type="radio" name="gender" value="其他"> 其他／不便說明</label></div></div>';
-    if (!e.noStack) h += field("f-stack", "所屬堆", stackSel("f-stack"), false, "供成績統計");
     if (e.minorBelow) h += '<div class="f wide" id="parentbox" hidden><label class="check"><input type="checkbox" id="f-parent"> <span>未滿 18 歲參賽者，已取得法定代理人簽名同意，並於檢錄時繳交。</span></label>' + inp("f-parentname", "text", "家長姓名") + "</div>";
   } else if (e.kind === "team") {
     h += field("f-team", e.teamType === "org" ? "單位名稱" : "隊名", inp("f-team", "text", e.teamType === "org" ? "例：○○鄉公所" : "隊伍名稱"));
@@ -400,7 +399,6 @@ function formView() {
     h += field("f-phone", "隊長手機", inp("f-phone", "tel", "09xxxxxxxx", 'inputmode="numeric"'));
     if (e.teamType === "org") h += field("f-orgtype", "單位類型", '<select id="f-orgtype"><option value="">請選擇</option><option>政府機關</option><option>公家團體</option></select>');
     if (e.teamType === "intl") h += field("f-nation", "非台灣國籍隊員人數", '<select id="f-nation"><option value="">請選擇</option><option>2</option><option>3</option></select>', false, "至少 2 人");
-    if (e.teamType !== "pan") h += field("f-stack", e.teamType === "stack" ? "所屬堆" : "所屬或認親的堆", stackSel("f-stack"));
     h += '<div class="f wide"><span class="lab">隊員名單 <small>共 ' + e.size + " 人，含隊長</small></span><div class=\"fields\">";
     for (var i = 0; i < e.size; i++) h += inp("f-m" + i, "text", i === 0 ? "隊長（同上）" : "隊員 " + (i + 1) + " 姓名");
     h += "</div></div>";
@@ -481,14 +479,12 @@ async function submitForm() {
     if (e.maxAge && 2027 - yr > e.maxAge) return bad(e.name + "限 " + e.maxAge + " 歲以下。");
     data.出生年 = yr;
     if (e.female) { var g = document.querySelector('input[name="gender"]:checked'); if (!g) return bad("請選擇性別。"); data.性別 = g.value; }
-    if (!e.noStack) data.所屬堆 = val("f-stack");
     if (e.minorBelow && yr >= e.minorBelow) {
       if (!el("f-parent").checked || !val("f-parentname")) return bad("未滿 18 歲須勾選法定代理人同意並填寫姓名。");
       data.法定代理人 = val("f-parentname");
     }
   } else if (e.kind === "team") {
     data.隊名 = val("f-team"); if (!data.隊名) return bad("請填寫" + (e.teamType === "org" ? "單位名稱" : "隊名") + "。");
-    if (e.teamType !== "pan") { data.所屬堆 = val("f-stack"); if (!data.所屬堆) return bad("請選擇所屬或認親的堆。"); }
     if (e.teamType === "org") { data.單位類型 = val("f-orgtype"); if (!data.單位類型) return bad("請選擇單位類型。"); }
     if (e.teamType === "intl") { data.非台灣國籍人數 = val("f-nation"); if (!data.非台灣國籍人數) return bad("國際組須至少 2 人為非台灣國籍。"); }
     var mem = []; for (var i = 0; i < e.size; i++) { var m = val("f-m" + i); if (!m) return bad("請填滿 " + e.size + " 位隊員姓名。"); mem.push(m); }
@@ -533,7 +529,7 @@ async function submitForm() {
 /* ---------- 我的報名 ---------- */
 function describe(it) {
   var d = it.data || {}, bits = [];
-  if (d.隊名) bits.push(d.隊名); if (d.所屬堆) bits.push(d.所屬堆); if (d.項目) bits.push(d.項目);
+  if (d.隊名) bits.push(d.隊名); if (d.項目) bits.push(d.項目);
   bits.push(it.n + " " + (EV[it.eventId] ? EV[it.eventId].unit : "人")); return bits.join("｜");
 }
 function statusOf(it) {
@@ -706,17 +702,17 @@ function adminView() {
   h += '<div class="tablebox"><table><thead><tr><th>編號</th><th>組別</th><th>場次</th><th>聯絡人</th><th>手機</th><th>隊名／項目</th><th>人數</th><th>狀態</th><th></th></tr></thead><tbody>' +
     list.map(function (it) {
       var st = statusOf(it), e = EV[it.eventId], d = it.data || {}, cx = it.status !== "active" ? "" : (S.cancel[it.code] ? '<button class="btn ghost small" data-adm="restore" data-code="' + it.code + '">恢復</button>' : '<button class="btn ghost small" data-adm="cancel" data-code="' + it.code + '">取消</button>');
-      return "<tr><td>" + esc(it.code) + "</td><td>" + esc(e ? e.name : it.eventId) + "</td><td>" + esc(slotLabel(it.eventId, it.slotId)) + "</td><td>" + esc(d.聯絡人) + "</td><td>" + esc(d.手機) + "</td><td>" + esc(d.隊名 || d.項目 || d.所屬堆 || "") + '</td><td class="num">' + it.n + '</td><td><span class="status ' + st[1] + '">' + st[0] + "</span></td><td>" + cx + "</td></tr>";
+      return "<tr><td>" + esc(it.code) + "</td><td>" + esc(e ? e.name : it.eventId) + "</td><td>" + esc(slotLabel(it.eventId, it.slotId)) + "</td><td>" + esc(d.聯絡人) + "</td><td>" + esc(d.手機) + "</td><td>" + esc(d.隊名 || d.項目 || "") + '</td><td class="num">' + it.n + '</td><td><span class="status ' + st[1] + '">' + st[0] + "</span></td><td>" + cx + "</td></tr>";
     }).join("") + "</tbody></table></div>";
   return h;
 }
 async function exportCsv() {
   var dl = null; try { dl = await window.claude.use("downloads"); } catch (e) {}
 
-  var head = ["編號", "組別", "場次", "人數", "聯絡人", "手機", "Email", "隊名／單位", "所屬堆", "單位類型／國籍", "隊員／孩子", "出生年", "體驗項目", "法定代理人", "備註", "狀態", "報名時間"];
+  var head = ["編號", "組別", "場次", "人數", "聯絡人", "手機", "Email", "隊名／單位", "單位類型／國籍", "隊員／孩子", "出生年", "體驗項目", "法定代理人", "備註", "狀態", "報名時間"];
   var rows = filtered().map(function (it) {
     var d = it.data || {}, e = EV[it.eventId];
-    return [it.code, e ? e.name : it.eventId, slotLabel(it.eventId, it.slotId), it.n, d.聯絡人, d.手機, d.Email, d.隊名, d.所屬堆, d.單位類型 || d.國籍, (d.隊員 || d.孩子 || []).join("、"), d.出生年, d.項目, d.法定代理人, d.備註, statusOf(it)[0], new Date(it.ts).toLocaleString("zh-TW")];
+    return [it.code, e ? e.name : it.eventId, slotLabel(it.eventId, it.slotId), it.n, d.聯絡人, d.手機, d.Email, d.隊名, d.單位類型 || d.國籍, (d.隊員 || d.孩子 || []).join("、"), d.出生年, d.項目, d.法定代理人, d.備註, statusOf(it)[0], new Date(it.ts).toLocaleString("zh-TW")];
   });
   var csv = [head].concat(rows).map(function (r) { return r.map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; }).join(","); }).join("\r\n");
   if (dl) { try { await dl.save({ filename: "報名名單.csv", data: "﻿" + csv }); } catch (x) { if (x && x.code !== "declined") { S.loadNote = "匯出失敗。"; render(); } } return; }
