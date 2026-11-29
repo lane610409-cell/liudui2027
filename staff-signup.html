@@ -138,7 +138,7 @@ header{border-bottom-color:var(--gold)!important}
 </div>
 
 <script>
-/* ---------- 活動資料（依服務建議書：尖炮城各組、盤花競賽、炮籠實作課程、客家好物 DIY） ---------- */
+/* ---------- 活動資料（依服務建議書：尖炮城各組、盤花競賽、客家好物 DIY、春遊六堆遊程） ---------- */
 var STACKS = ["前堆", "中堆", "後堆", "先鋒堆", "左堆", "右堆", "其他／不確定"];
 var D20 = "2/20（六）", D21 = "2/21（日）";
 function mk(id, label, cap) { return { id: id, label: label, cap: cap }; }
@@ -185,9 +185,15 @@ var EVENTS = [
     slots: [mk("0220-1300", D20 + " 13:00", 30)] },
   { id: "diy", cat: "exp", name: "客家好物 DIY", sub: "釀造、米食、祈福布品壓印、星球燈籠、盤花馬賽克杯墊、窗花框", kind: "diy", unit: "人",
     rule: "部分使用者付費；兩天體驗合計至少 1,000 人（需求書）。每人一個場次。",
-    slots: diySlots }
+    slots: diySlots },
+  { id: "tour1", cat: "tour", name: "尖炮城一日遊", sub: "屏東火車站 → 萬巒五溝水 → 客家午餐 → 會場觀賽與體驗 → 屏東火車站", kind: "tour", unit: "人",
+    rule: "08:30 屏東火車站集合，17:30 返回。含遊覽車、客家午餐、領隊與旅遊保險；費用經機關同意後公布。兩人以上同行享優惠；未滿 16 歲須有成人同行。",
+    slots: [mk("t1-0220", D20 + " 08:30 屏東火車站集合", 40), mk("t1-0221", D21 + " 08:30 屏東火車站集合", 40)] },
+  { id: "tour2", cat: "tour", name: "客庄半日遊", sub: "六堆客家文化園區 → 昌黎祠與老街走讀 → 會場闖關與市集", kind: "tour", unit: "人",
+    rule: "09:00 六堆客家文化園區集合，約 13:00 於會場解散。含領隊導覽與旅遊保險；費用經機關同意後公布。兩人以上同行享優惠；未滿 16 歲須有成人同行。",
+    slots: [mk("t2-0220", D20 + " 09:00 六堆客家文化園區集合", 30), mk("t2-0221", D21 + " 09:00 六堆客家文化園區集合", 30)] }
 ];
-var CATS = [["comp", "尖炮城競賽", "依歷年賽制辦理"], ["pan", "盤花競賽", "三組各取前三名及佳作"], ["exp", "體驗課程", "分梯次報名，保留現場名額"]];
+var CATS = [["comp", "尖炮城競賽", "依歷年賽制辦理"], ["pan", "盤花競賽", "三組各取前三名及佳作"], ["exp", "體驗課程", "分梯次報名，保留現場名額"], ["tour", "春遊六堆遊程", "每團配置領隊，出發前 15 天以上取消全額退費"]];
 var EV = {}; EVENTS.forEach(function (e) { EV[e.id] = e; });
 /* ---------- 賽事進度：每輪同時上場數與每輪約需分鐘（含上場、點炮、換人） ---------- */
 var RACE = { brave: { per: 6, min: 3 }, mulan: { per: 6, min: 3 }, cloud: { per: 6, min: 3 }, intl: { per: 6, min: 4 }, org: { per: 6, min: 4 } };
@@ -418,6 +424,13 @@ function formView() {
     h += field("f-name", "姓名", inp("f-name", "text", ""));
     h += field("f-phone", "手機", inp("f-phone", "tel", "09xxxxxxxx", 'inputmode="numeric"'));
     h += field("f-count", "人數", '<select id="f-count">' + [1, 2, 3, 4].map(function (n) { return "<option>" + n + "</option>"; }).join("") + "</select>", false, "每次最多 4 人");
+  } else if (e.kind === "tour") {
+    h += field("f-name", "聯絡人姓名", inp("f-name", "text", ""));
+    h += field("f-phone", "手機", inp("f-phone", "tel", "09xxxxxxxx", 'inputmode="numeric"'));
+    h += field("f-count", "報名人數", '<select id="f-count">' + [1, 2, 3, 4, 5, 6].map(function (n) { return "<option>" + n + "</option>"; }).join("") + "</select>", false, "含聯絡人，每次最多 6 人");
+    h += field("f-young", "其中未滿 16 歲人數", '<select id="f-young">' + [0, 1, 2, 3, 4, 5].map(function (n) { return "<option>" + n + "</option>"; }).join("") + "</select>");
+    h += field("f-names", "同行者姓名", inp("f-names", "text", "例：王小明、王小華（保險用）"), true);
+    h += '<div class="f wide"><label class="check"><input type="checkbox" id="f-escort"> <span>未滿 16 歲者由同行成人全程陪同。</span></label></div>';
   }
   h += field("f-email", "Email", inp("f-email", "email", "name@example.com"), false, "報名通知信寄送用");
   h += field("f-note", "備註", '<textarea id="f-note" rows="2" placeholder="飲食、行動不便等需要協助事項（選填）"></textarea>', true);
@@ -506,12 +519,18 @@ async function submitForm() {
     data.孩子 = kids; n = c;
   } else if (e.kind === "diy") {
     n = +val("f-count"); data.項目 = val("f-item");
+  } else if (e.kind === "tour") {
+    n = +val("f-count"); var yg = +val("f-young");
+    if (yg >= n) return bad("未滿 16 歲者須有成人同行，報名人數須包含至少 1 位成人。");
+    if (yg > 0 && !el("f-escort").checked) return bad("未滿 16 歲者須由同行成人全程陪同，請勾選確認。");
+    data.未滿16歲 = yg; data.同行者 = val("f-names");
+    if (n > 1 && !data.同行者) return bad("請填寫同行者姓名（投保旅遊保險用）。");
   }
   if (!el("f-consent").checked) return bad("請勾選個資使用同意。");
   var old = S.editCode ? S.mine.filter(function (x) { return x.code === S.editCode; })[0] : null;
   var back = (old && old.eventId === e.id && old.slotId === slot.id && old.status === "active") ? old.n : 0;
   if (left(e, slot) + back < n) return bad("此場次剩餘名額不足，請改選其他場次。");
-  if (S.mine.some(function (it) { return it.status === "active" && it.code !== S.editCode && it.eventId === e.id && it.slotId === slot.id && it.data.手機 === data.手機 && e.kind !== "diy" && e.kind !== "kids"; }))
+  if (S.mine.some(function (it) { return it.status === "active" && it.code !== S.editCode && it.eventId === e.id && it.slotId === slot.id && it.data.手機 === data.手機 && e.kind !== "diy" && e.kind !== "kids" && e.kind !== "tour"; }))
     return bad("同一手機號碼已在此場次報名。");
   var btn = el("submitbtn"); btn.disabled = true; btn.textContent = "送出中…";
   var raw = {}; el("regform").querySelectorAll("input,select,textarea").forEach(function (x) { if (x.type === "radio") { if (x.checked) raw["r:" + x.name] = x.value; } else if (x.type === "checkbox") raw[x.id] = x.checked; else if (x.id) raw[x.id] = x.value; });
@@ -712,7 +731,7 @@ async function exportCsv() {
   var head = ["編號", "組別", "場次", "人數", "聯絡人", "手機", "Email", "隊名／單位", "單位類型／國籍", "隊員／孩子", "出生年", "體驗項目", "法定代理人", "備註", "狀態", "報名時間"];
   var rows = filtered().map(function (it) {
     var d = it.data || {}, e = EV[it.eventId];
-    return [it.code, e ? e.name : it.eventId, slotLabel(it.eventId, it.slotId), it.n, d.聯絡人, d.手機, d.Email, d.隊名, d.單位類型 || d.國籍, (d.隊員 || d.孩子 || []).join("、"), d.出生年, d.項目, d.法定代理人, d.備註, statusOf(it)[0], new Date(it.ts).toLocaleString("zh-TW")];
+    return [it.code, e ? e.name : it.eventId, slotLabel(it.eventId, it.slotId), it.n, d.聯絡人, d.手機, d.Email, d.隊名, d.單位類型 || d.國籍, (d.隊員 || d.孩子 || []).join("、") || d.同行者 || "", d.出生年, d.項目, d.法定代理人, d.備註, statusOf(it)[0], new Date(it.ts).toLocaleString("zh-TW")];
   });
   var csv = [head].concat(rows).map(function (r) { return r.map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; }).join(","); }).join("\r\n");
   if (dl) { try { await dl.save({ filename: "報名名單.csv", data: "﻿" + csv }); } catch (x) { if (x && x.code !== "declined") { S.loadNote = "匯出失敗。"; render(); } } return; }
