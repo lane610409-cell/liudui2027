@@ -306,7 +306,7 @@ function puzzleHtml() {
 function pickPrize() { var t = PRIZES.reduce(function (a, p) { return a + p.w; }, 0), r = Math.random() * t; for (var i = 0; i < PRIZES.length; i++) { r -= PRIZES[i].w; if (r < 0) return i; } return 0; }
 function wheelHtml() {
   var st = (S.pass.stamps || {}), ready = !!(st[1] && st[2] && st[3] && st[4]), pz = S.pass.prize, h = "";
-  if (!ready && !st[5]) return '<p class="muted">先完成迎福、祈福、傳福、惜福四章，即可挑戰線上攻炮城。</p>';
+  if (!ready && !st[5]) return '<p class="muted">先完成迎福、祈福、傳福、惜福四章，即可挑戰線上攻炮城。</p>' + (S.demo ? '<div class="notice" style="margin-top:8px">示範版：評審與試用者可直接試玩，不受前四章限制，也不計入集章。</div><div class="row" style="justify-content:center"><button class="btn" data-act="trial">試玩線上攻炮城</button></div>' : "");
   if (!pz) h += '<p class="muted">2027 羊年小羊拿著鞭炮在炮城下走動，隨時按「點炮投擲」攻下炮籠，炮籠炸開後揭曉祈福好禮。每張闖關卡只能玩一次。</p><div class="row" style="justify-content:center"><button class="btn" data-act="game">進入線上攻炮城</button></div>';
   else {
     var done = S.redeemed[S.pass.code];
@@ -398,8 +398,8 @@ document.addEventListener("click", async function (ev) {
   if (d.slot != null) { var i = +d.slot; if (S.placed[i]) { delete S.placed[i]; } else if (S.sel) { S.placed[i] = S.sel; S.sel = null; } render(); return; }
   if (d.act === "plateclear") { S.placed = {}; S.sel = null; render(); return; }
   if (d.act === "platedone") { await stamp(3); S.open = 4; render(); return; }
-  if (d.act === "game") { var ov = el("gameOv"); ov.hidden = false; if (window.GAME_OPEN) window.GAME_OPEN(); return; }
-  if (t.id === "gback") { el("gameOv").hidden = true; if (S.gamePrize && !(S.pass && S.pass.prize)) { var gp = S.gamePrize; await stamp(5, { prize: { id: gp.id, name: gp.name, at: Date.now() } }); } S.open = 5; render(); return; }
+  if (d.act === "game" || d.act === "trial") { S.trial = d.act === "trial"; var ov = el("gameOv"); ov.hidden = false; var tk = document.querySelector("#ticket span"); if (tk) tk.textContent = S.trial ? "示範版試玩，不計入集章，不能兌獎" : "請至兌獎台出示祈福卡，掃碼核銷領取"; if (window.GAME_OPEN) window.GAME_OPEN(); return; }
+  if (t.id === "gback") { el("gameOv").hidden = true; if (S.trial) { S.trial = false; S.gamePrize = null; S.open = 5; render(); return; } if (S.gamePrize && !(S.pass && S.pass.prize)) { var gp = S.gamePrize; await stamp(5, { prize: { id: gp.id, name: gp.name, at: Date.now() } }); } S.open = 5; render(); return; }
   if (d.act === "savecard") {
     var dl = null; try { dl = await window.claude.use("downloads"); } catch (e) {}
     var cv = el("cardcv"); if (!cv) return;
@@ -421,7 +421,7 @@ document.addEventListener("change", function (ev) {
   if (t.id === "photo" && t.files && t.files[0]) { var fr = new FileReader(); fr.onload = function () { S.photo = fr.result; drawCard(); }; fr.readAsDataURL(t.files[0]); }
 });
 document.addEventListener("input", function (ev) { if (ev.target.id === "cardname") { S.cardName = ev.target.value; drawCard(); } });
-window.GAME_PICK = function () { if (S.pass && S.pass.prize) return S.pass.prize.name; var i = pickPrize(); S.gamePrize = PRIZES[i]; return PRIZES[i].name; };
+window.GAME_PICK = function () { if (S.trial) return PRIZES[pickPrize()].name; if (S.pass && S.pass.prize) return S.pass.prize.name; var i = pickPrize(); S.gamePrize = PRIZES[i]; return PRIZES[i].name; };
 boot();
 </script>
 <script>
