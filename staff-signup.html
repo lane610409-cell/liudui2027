@@ -166,16 +166,19 @@ var EVENTS = [
     rule: "一人一隊，限 13 歲以上女性。聯炮 5 串、2 分鐘，炮籠高 6 公尺。",
     slots: [mk("0221-1330", D21 + " 13:30（13:00 檢錄）", 60)] },
   { id: "cloud", cat: "comp", name: "雲霄組", sub: "團體尖炮城", kind: "team", unit: "隊", size: 5, teamType: "stack", minorBelow: 2009,
-    rule: "每隊 5 人（隊長 1、隊員 4），16 歲以上。聯炮 12 串、2 分鐘；初賽 8 公尺、決賽 10 公尺。隊伍至少 2 人輪流丟炮。限 150 隊，依報名先後錄取。", adult: true,
+    rule: "每隊 5 人（隊長 1、隊員 4），16 歲以上。聯炮 12 串、2 分鐘；初賽 8 公尺、決賽 10 公尺。隊伍至少 2 人輪流丟炮。限 150 隊，依報名先後錄取。過半數（至少 3 人）到場始得檢錄，獎金依實際出賽人數比例發給。", adult: true,
     slots: [mk("0220-1500", D20 + " 15:00 初賽（14:00 檢錄）", 150)] },
   { id: "intl", cat: "comp", name: "國際組", sub: "外籍友人團體賽", kind: "team", unit: "隊", size: 3, teamType: "intl", minorBelow: 2009,
-    rule: "每隊 3 人，至少 2 人為非台灣國籍，16 歲以上。聯炮 10 串、3 分鐘，炮籠高 6 公尺。", adult: true, intl: true,
+    rule: "每隊 3 人，至少 2 人為非台灣國籍，16 歲以上。聯炮 10 串、3 分鐘，炮籠高 6 公尺。過半數（至少 2 人）到場始得檢錄，獎金依實際出賽人數比例發給。", adult: true, intl: true,
     slots: [mk("0220-1500", D20 + " 15:00（14:30 檢錄）", 24)] },
-  { id: "org", cat: "comp", name: "機關組", sub: "政府機關團體", kind: "team", unit: "隊", size: 3, teamType: "org", minorBelow: 2009,
-    rule: "每隊 3 人，限政府機關團體報名，16 歲以上。聯炮 10 串、3 分鐘，炮籠高 6 公尺。", adult: true,
+  { id: "org", cat: "comp", name: "機構團體組", sub: "協會、民間團體、機關、公司行號", kind: "team", unit: "隊", size: 3, teamType: "org", minorBelow: 2009,
+    rule: "每隊 3 人，限協會、民間團體、機關或公司行號組隊，16 歲以上。聯炮 10 串、3 分鐘，炮籠高 8 公尺。過半數（至少 2 人）到場始得檢錄，獎金依實際出賽人數比例發給。", adult: true,
     slots: [mk("0221-1430", D21 + " 14:30（14:00 檢錄）", 24)] },
+  { id: "xtreme", cat: "comp", name: "極限尖炮城組", sub: "團體尖炮城｜網路報名＋現場排隊", kind: "team", unit: "隊", size: 3, teamType: "open", minorBelow: 2009, nocap: true,
+    rule: "每隊 3 人，16 歲以上（100 年 2 月 20 日以前出生）。聯炮 10 串、3 分鐘，炮籠高 12 公尺。10 萬元由攻取隊伍平分。網路報名優先，並開放現場排隊。過半數（至少 2 人）到場始得檢錄，獎金依實際出賽人數比例發給。", adult: true,
+    slots: [mk("0221-1530", D21 + " 15:30–18:30（15:00 排隊檢錄）", 9999)] },
   { id: "pan-t", cat: "pan", name: "傳統盤花組", sub: "盤花競賽", kind: "team", unit: "組", size: 2, teamType: "pan",
-    rule: "每組 2 人，以自家庭院的傳統盤花花材為主；每人限報一組（創意組與傳統組擇一）。",
+    rule: "每組 2 人，以自家庭院的傳統盤花花材為主；每人限報一組（創意組與傳統組擇一）。2 人全員到場始得檢錄。",
     slots: [mk("0220-1400", D20 + " 14:00", 50)] },
   { id: "pan-c", cat: "pan", name: "創意盤花組", sub: "盤花競賽", kind: "person", unit: "組", noStack: true,
     rule: "個人報名，花材自選，表達客家盤花意象；每人限報一組。",
@@ -196,8 +199,8 @@ var EVENTS = [
 var CATS = [["comp", "尖炮城競賽", "依歷年賽制辦理"], ["pan", "盤花競賽", "三組各取前三名及佳作"], ["exp", "體驗課程", "分梯次報名，保留現場名額"], ["tour", "春遊六堆遊程", "每團配置領隊，出發前 15 天以上取消全額退費"]];
 var EV = {}; EVENTS.forEach(function (e) { EV[e.id] = e; });
 /* ---------- 賽事進度：每輪同時上場數與每輪約需分鐘（含上場、點炮、換人） ---------- */
-var RACE = { brave: { per: 6, min: 3 }, mulan: { per: 6, min: 3 }, cloud: { per: 6, min: 3 }, intl: { per: 6, min: 4 }, org: { per: 6, min: 4 } };
-var RACE_IDS = ["brave", "cloud", "intl", "mulan", "org"];
+var RACE = { brave: { per: 6, min: 3 }, mulan: { per: 6, min: 3 }, cloud: { per: 6, min: 3 }, intl: { per: 6, min: 4 }, org: { per: 6, min: 4 }, xtreme: { per: 6, min: 4 } };
+var RACE_IDS = ["brave", "cloud", "intl", "mulan", "org", "xtreme"];
 var RST = { wait: ["未開始", ""], check: ["檢錄中", "gold"], live: ["比賽中", "live"], pause: ["暫停", "bad"], done: ["已結束", "muted"] };
 
 /* ---------- 狀態 ---------- */
@@ -286,7 +289,7 @@ async function boot() {
     var m = {}; snap.docs.forEach(function (d) { m[d.id] = d.data() || {}; }); S.race = m; render();
   }, onErr));
   unsubs.push(db.collection("checkin").onSnapshot(function (snap) {
-    var m = {}; snap.docs.forEach(function (d) { m[d.id] = (d.data() || {}).at || 1; }); S.checkin = m; render();
+    var m = {}; snap.docs.forEach(function (d) { m[d.id] = d.data() || { at: 1 }; }); S.checkin = m; render();
   }, onErr));
   if (S.uid) {
     unsubs.push(db.doc("reg/" + S.uid).onSnapshot(function (snap) {
@@ -348,7 +351,7 @@ function slotBlock(e, s) {
   if (!showCount()) { var lp = left(e, s); return '<div class="slot"><div class="row"><span>' + esc(s.label) + (s.item ? "｜" + esc(s.item) : "") + '</span>' + (lp ? "" : '<span class="num">額滿</span>') + "</div></div>"; }
   var l = left(e, s), pct = Math.min(100, Math.round(used(e.id, s.id) / s.cap * 100));
   return '<div class="slot"><div class="row"><span>' + esc(s.label) + (s.item ? "｜" + esc(s.item) : "") + '</span><span class="num">' +
-    (l ? "尚餘 " + l + " " + e.unit : "額滿") + ' / ' + s.cap + '</span></div><div class="bar"><i class="' + (l ? "" : "full") + '" style="width:' + pct + '%"></i></div></div>';
+    (e.nocap ? "不限隊數" : (l ? "尚餘 " + l + " " + e.unit : "額滿") + ' / ' + s.cap) + '</span></div><div class="bar"><i class="' + (l ? "" : "full") + '" style="width:' + pct + '%"></i></div></div>';
 }
 function homeView() {
   var out = miniProgress();
@@ -389,7 +392,7 @@ function formView() {
   } else {
     slotHtml += e.slots.map(function (s, i) {
       var l = left(e, s);
-      return '<label class="' + (l ? "" : "off") + '"><input type="radio" name="slot" value="' + s.id + '"' + (l ? "" : " disabled") + (e.slots.length === 1 && l ? " checked" : "") + "> " + esc(s.label) + (l ? (showCount() ? "（尚餘 " + l + "）" : "") : "（額滿）") + "</label>";
+      return '<label class="' + (l ? "" : "off") + '"><input type="radio" name="slot" value="' + s.id + '"' + (l ? "" : " disabled") + (e.slots.length === 1 && l ? " checked" : "") + "> " + esc(s.label) + (l ? (showCount() && !e.nocap ? "（尚餘 " + l + "）" : "") : "（額滿）") + "</label>";
     }).join("") + "</div>";
     h += '<div class="f wide"><span class="lab">場次</span>' + slotHtml + "</div>";
   }
@@ -400,10 +403,10 @@ function formView() {
     if (e.female) h += '<div class="f"><span class="lab">性別</span><div class="opts"><label><input type="radio" name="gender" value="女"> 女</label><label><input type="radio" name="gender" value="其他"> 其他／不便說明</label></div></div>';
     if (e.minorBelow) h += '<div class="f wide" id="parentbox" hidden><label class="check"><input type="checkbox" id="f-parent"> <span>未滿 18 歲參賽者，已取得法定代理人簽名同意，並於檢錄時繳交。</span></label>' + inp("f-parentname", "text", "家長姓名") + "</div>";
   } else if (e.kind === "team") {
-    h += field("f-team", e.teamType === "org" ? "單位名稱" : "隊名", inp("f-team", "text", e.teamType === "org" ? "例：○○鄉公所" : "隊伍名稱"));
+    h += field("f-team", e.teamType === "org" ? "單位名稱" : "隊名", inp("f-team", "text", e.teamType === "org" ? "例：○○協會" : "隊伍名稱"));
     h += field("f-name", "隊長姓名", inp("f-name", "text", ""));
     h += field("f-phone", "隊長手機", inp("f-phone", "tel", "09xxxxxxxx", 'inputmode="numeric"'));
-    if (e.teamType === "org") h += field("f-orgtype", "單位類型", '<select id="f-orgtype"><option value="">請選擇</option><option>政府機關</option><option>公家團體</option></select>');
+    if (e.teamType === "org") h += field("f-orgtype", "單位類型", '<select id="f-orgtype"><option value="">請選擇</option><option>協會</option><option>民間團體</option><option>機關</option><option>公司行號</option></select>');
     if (e.teamType === "intl") h += field("f-nation", "非台灣國籍隊員人數", '<select id="f-nation"><option value="">請選擇</option><option>2</option><option>3</option></select>', false, "至少 2 人");
     h += '<div class="f wide"><span class="lab">隊員名單 <small>共 ' + e.size + " 人，含隊長</small></span><div class=\"fields\">";
     for (var i = 0; i < e.size; i++) h += inp("f-m" + i, "text", i === 0 ? "隊長（同上）" : "隊員 " + (i + 1) + " 姓名");
@@ -449,7 +452,7 @@ function wireForm() {
     var box = el("diy-slots"); if (!it.value) { box.innerHTML = '<span class="sub">請先選擇體驗項目</span>'; return; }
     box.innerHTML = e.slots.filter(function (s) { return s.item === it.value; }).map(function (s) {
       var l = left(e, s);
-      return '<label class="' + (l ? "" : "off") + '"><input type="radio" name="slot" value="' + s.id + '"' + (l ? "" : " disabled") + "> " + esc(s.label) + (l ? (showCount() ? "（尚餘 " + l + "）" : "") : "（額滿）") + "</label>";
+      return '<label class="' + (l ? "" : "off") + '"><input type="radio" name="slot" value="' + s.id + '"' + (l ? "" : " disabled") + "> " + esc(s.label) + (l ? (showCount() && !e.nocap ? "（尚餘 " + l + "）" : "") : "（額滿）") + "</label>";
     }).join("");
   });
   var kc = el("f-count");
@@ -582,7 +585,7 @@ function capView() {
   EVENTS.forEach(function (e) {
     e.slots.forEach(function (s) {
       var l = left(e, s), pct = Math.round((s.cap - l) / s.cap * 100);
-      rows += "<tr><td>" + esc(e.name) + "</td><td>" + esc(s.label + (s.item ? "｜" + s.item : "")) + '</td><td class="num">' + s.cap + '</td><td class="num">' + (s.cap - l) + '</td><td class="num">' + l + '</td><td style="min-width:120px"><div class="bar"><i class="' + (l ? "" : "full") + '" style="width:' + pct + '%"></i></div></td></tr>';
+      rows += "<tr><td>" + esc(e.name) + "</td><td>" + esc(s.label + (s.item ? "｜" + s.item : "")) + '</td><td class="num">' + (e.nocap ? "不限" : s.cap) + '</td><td class="num">' + (s.cap - l) + '</td><td class="num">' + (e.nocap ? "不限" : l) + '</td><td style="min-width:120px"><div class="bar"><i class="' + (l ? "" : "full") + '" style="width:' + pct + '%"></i></div></td></tr>';
     });
   });
   return '<h2 style="margin-top:6px">名額一覽</h2><p class="sub">單位：競賽為人或隊，體驗課程為人。名額依線上報名計算，現場名額另行保留。</p><div class="tablebox"><table><thead><tr><th>項目</th><th>場次</th><th>名額</th><th>已報</th><th>尚餘</th><th>報名率</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
@@ -670,8 +673,18 @@ async function setRace(id, patch) {
 /* ---------- 管理 ---------- */
 function activeRegs() { return S.regs.filter(function (it) { return it.status === "active" && !S.cancel[it.code]; }); }
 function needsSig(it) { var d = it.data || {}; return !!(d.法定代理人 || d.含未成年); }
+function minHead(e) { return Math.floor(e.size / 2) + 1; }
+function headSelect(it, e) {
+  if (!e || e.kind !== "team") return "";
+  var o = ""; for (var k = e.size; k >= minHead(e); k--) o += '<option value="' + k + '">' + k + " 人</option>";
+  return '<div class="f" style="max-width:260px"><label>到場人數（至少 ' + minHead(e) + ' 人）</label><select data-heads="' + it.code + '">' + o + "</select></div>";
+}
+function headNote(it, e) {
+  var c = S.checkin[it.code]; if (!e || e.kind !== "team" || !c || !c.heads) return "";
+  return "<div>到場 " + c.heads + " / " + e.size + " 人" + (c.heads < e.size && e.cat === "comp" ? "，獎金依 " + c.heads + "/" + e.size + " 發給" : "") + "</div>";
+}
 function checkinView() {
-  var h = '<h2 style="margin-top:6px">現場檢錄</h2><p class="sub">輸入報名人姓名、手機號碼或報名編號（通知信上的編號或 QR Code），核對身分證件後報到。團體只需代表人報到一次，全隊視為完成。</p>';
+  var h = '<h2 style="margin-top:6px">現場檢錄</h2><p class="sub">輸入報名人姓名、手機號碼或報名編號（通知信上的編號或 QR Code），核對身分證件後報到。團體由代表人報到並登記到場人數，須過半數隊員到場；未全員出賽者，獎金依實際人數比例發給。</p>';
   h += '<div class="toolbar"><div class="f" style="width:min(100%,320px)"><label for="ccode">姓名／手機／編號</label><input id="ccode" value="' + esc(S.checkCode) + '" placeholder="例：0912345678 或 CL-7K3QF" autocapitalize="characters"></div><button class="btn" data-check="find">查詢</button></div>';
   var q = S.checkCode.trim().toLowerCase();
   if (S.checkMsg) h += '<div class="notice">' + esc(S.checkMsg) + "</div>";
@@ -684,8 +697,8 @@ function checkinView() {
       (d.隊員 ? "<div>隊員：" + esc(d.隊員.join("、")) + "</div>" : "") + (d.孩子 ? "<div>孩子：" + esc(d.孩子.join("、")) + "</div>" : "") +
       (d.法定代理人 ? "<div>未滿 18 歲，法定代理人：" + esc(d.法定代理人) + "</div>" : "") + (d.備註 ? "<div>備註：" + esc(d.備註) + "</div>" : "") +
       (sg && st[1] === "ok" && !done ? '<div class="lab">法定代理人親筆簽名</div><canvas class="sigpad" data-sig="' + it.code + '" width="840" height="260"></canvas><div><button class="btn ghost small" data-sigclear="' + it.code + '">重簽</button></div>' : "") +
-      (st[1] === "ok" && !done ? '<div><button class="btn" data-check="in" data-code="' + it.code + '" data-sig="' + (sg ? 1 : 0) + '">檢錄報到</button></div>' : "") +
-      (done ? '<div><button class="btn ghost small" data-check="out" data-code="' + it.code + '">取消檢錄</button></div>' : "") + "</div>";
+      (st[1] === "ok" && !done ? headSelect(it, e) + '<div><button class="btn" data-check="in" data-code="' + it.code + '" data-sig="' + (sg ? 1 : 0) + '">檢錄報到</button></div>' : "") +
+      (done ? headNote(it, e) + '<div><button class="btn ghost small" data-check="out" data-code="' + it.code + '">取消檢錄</button></div>' : "") + "</div>";
   }).join("") + "</div>";
   var tot = activeRegs().length, ci = activeRegs().filter(function (r) { return S.checkin[r.code]; }).length;
   h += '<div class="kpis"><div class="kpi"><b>' + ci + '</b>已檢錄</div><div class="kpi"><b>' + tot + '</b>有效報名</div></div>';
@@ -753,7 +766,7 @@ document.addEventListener("click", async function (ev) {
   }
   if (t.dataset.check === "find") { S.checkCode = el("ccode").value; S.checkMsg = ""; render(); return; }
   if (t.dataset.check === "in" || t.dataset.check === "out") {
-    try { if (t.dataset.check === "in") { var sigData = null; if (t.dataset.sig === "1") { var cv = document.querySelector('canvas[data-sig="' + t.dataset.code + '"]'); if (!SIG[t.dataset.code] || !SIG[t.dataset.code].dirty) { S.checkMsg = "未滿 18 歲參賽者須請法定代理人於簽名欄親筆簽名。"; render(); return; } sigData = cv.toDataURL("image/png"); } await S.db.doc("checkin/" + t.dataset.code).set(sigData ? { at: Date.now(), sig: sigData } : { at: Date.now() }); } else await S.db.doc("checkin/" + t.dataset.code).delete(); S.checkMsg = t.dataset.check === "in" ? "已完成檢錄：" + t.dataset.code : "已取消檢錄：" + t.dataset.code; } catch (x) { S.checkMsg = "操作失敗，請稍後再試。"; }
+    try { if (t.dataset.check === "in") { var sigData = null; if (t.dataset.sig === "1") { var cv = document.querySelector('canvas[data-sig="' + t.dataset.code + '"]'); if (!SIG[t.dataset.code] || !SIG[t.dataset.code].dirty) { S.checkMsg = "未滿 18 歲參賽者須請法定代理人於簽名欄親筆簽名。"; render(); return; } sigData = cv.toDataURL("image/png"); } var rec = sigData ? { at: Date.now(), sig: sigData } : { at: Date.now() }; var hs = document.querySelector('select[data-heads="' + t.dataset.code + '"]'); if (hs) rec.heads = +hs.value; await S.db.doc("checkin/" + t.dataset.code).set(rec); } else await S.db.doc("checkin/" + t.dataset.code).delete(); S.checkMsg = t.dataset.check === "in" ? "已完成檢錄：" + t.dataset.code : "已取消檢錄：" + t.dataset.code; } catch (x) { S.checkMsg = "操作失敗，請稍後再試。"; }
     render(); return;
   }
   if (t.dataset.adm) {
