@@ -156,6 +156,10 @@ td,th{border-bottom:1px solid #ECE6D2!important}
 .stamp.on{color:var(--accent)!important}
 .intro .ir b{color:#8A5A12!important}
 .sigpad{border:1px dashed #9A93B8!important;background:#fff!important}
+input[type=file]{padding:10px!important;background:#fff!important}
+input[type=file]::file-selector-button{font:500 14px var(--sans);letter-spacing:.06em;margin-right:12px;padding:7px 16px;border:0;border-radius:999px;background:var(--accent);color:#fff;cursor:pointer}
+.filelist{display:grid;gap:6px;margin-top:6px}
+.frow{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#E8EFFD;border-radius:8px;padding:6px 12px;font-size:14px;word-break:break-all}
 .empty{border:0!important;background:#fff;color:var(--purple)!important}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--pink)!important}
 </style>
@@ -213,6 +217,9 @@ var EVENTS = [
   { id: "xtreme", cat: "comp", name: "極限尖炮城組", sub: "團體尖炮城｜網路報名＋現場排隊", kind: "team", unit: "隊", size: 3, teamType: "open", minorBelow: 2009, nocap: true,
     rule: "每隊 3 人，16 歲以上（100 年 2 月 20 日以前出生）。聯炮 10 串、3 分鐘，炮籠高 12 公尺。10 萬元由攻取隊伍平分。網路報名優先，並開放現場排隊。過半數（至少 2 人）到場始得檢錄，獎金依實際出賽人數比例發給。", adult: true,
     slots: [mk("0221-1530", D21 + " 15:30–18:30（15:00 排隊檢錄）", 9999)] },
+  { id: "drone", cat: "comp", name: "無人機尖炮城組", sub: "無人機競賽｜報名須上傳資料", kind: "drone", unit: "隊", nocap: true,
+    rule: "競賽規程待主辦單位公布。報名時須上傳參賽資料（PDF、JPG、PNG、MP4），最多 5 個檔案，每檔 20 MB 以內。",
+    slots: [mk("tbd", "日期時間待公告", 9999)] },
   { id: "pan-t", cat: "pan", name: "傳統盤花組", sub: "盤花競賽", kind: "team", unit: "組", size: 2, teamType: "pan",
     rule: "每組 2 人，以自家庭院的傳統盤花花材為主；每人限報一組（創意組與傳統組擇一）。2 人全員到場始得檢錄。",
     slots: [mk("0220-1400", D20 + " 14:00", 50)] },
@@ -449,6 +456,11 @@ function formView() {
     h += "</div></div>";
     if (e.adult) h += '<div class="f wide"><label class="check"><input type="checkbox" id="f-minor"> <span>隊員中有未滿 18 歲者（檢錄時須繳交法定代理人親筆簽名）。</span></label></div>';
     if (e.adult) h += '<div class="f wide"><label class="check"><input type="checkbox" id="f-adult"> <span>全體隊員於 2027 年已滿 16 歲。未滿 18 歲者已取得法定代理人簽名同意，並於檢錄時繳交。</span></label></div>';
+  } else if (e.kind === "drone") {
+    h += field("f-team", "單位／團隊名稱", inp("f-team", "text", "例：○○無人機股份有限公司"));
+    h += field("f-name", "負責人姓名", inp("f-name", "text", ""));
+    h += field("f-phone", "負責人手機", inp("f-phone", "tel", "09xxxxxxxx", 'inputmode="numeric"'));
+    h += '<div class="f wide"><span class="lab">參賽資料上傳 <small>PDF、JPG、PNG、MP4；最多 5 個檔案，每檔 20 MB 以內</small></span><input type="file" id="f-files" multiple accept=".pdf,.jpg,.jpeg,.png,.mp4"><div id="filelist" class="filelist"></div><p class="err" id="uperr" role="alert"></p>' + (S.demo ? '<p class="sub">示範版只記錄檔名與大小，不會實際傳送檔案。</p>' : "") + "</div>";
   } else if (e.kind === "family") {
     h += field("f-name", "家長姓名", inp("f-name", "text", ""));
     h += field("f-phone", "手機", inp("f-phone", "tel", "09xxxxxxxx", 'inputmode="numeric"'));
@@ -477,8 +489,34 @@ function formView() {
   h += '</div><p class="err" id="err" role="alert"></p><button class="btn" type="submit" id="submitbtn">' + (S.editCode ? '儲存修改' : '送出報名') + '</button> ' + (S.editCode ? '<button class="btn ghost" type="button" data-go="mine">放棄修改</button>' : '') + '</form>';
   return h;
 }
+var UP_MAX = 5, UP_SIZE = 20 * 1024 * 1024, UP_EXT = /\.(pdf|jpe?g|png|mp4)$/i;
+function fmtSize(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB"; }
+function filesHtml() {
+  if (!S.files.length) return '<div class="sub">尚未選擇檔案</div>';
+  return S.files.map(function (n, i) { return '<div class="frow"><span>' + esc(n) + '</span><button type="button" class="btn ghost small" data-rmfile="' + i + '">移除</button></div>'; }).join("");
+}
+function wireUpload() {
+  var fi = el("f-files"); if (!fi) return;
+  var old = S.editCode ? S.mine.filter(function (x) { return x.code === S.editCode; })[0] : null;
+  S.files = old && old.data && old.data.附件 ? old.data.附件.slice() : [];
+  el("filelist").innerHTML = filesHtml();
+  fi.addEventListener("change", function () {
+    var msg = [];
+    Array.prototype.forEach.call(fi.files, function (f) {
+      if (!UP_EXT.test(f.name)) msg.push(f.name + "：格式不符");
+      else if (f.size > UP_SIZE) msg.push(f.name + "：超過 20 MB");
+      else if (S.files.length >= UP_MAX) msg.push("最多 " + UP_MAX + " 個檔案");
+      else S.files.push(f.name + "（" + fmtSize(f.size) + "）");
+    });
+    fi.value = ""; el("filelist").innerHTML = filesHtml(); el("uperr").textContent = msg.join("；");
+  });
+  el("filelist").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-rmfile]"); if (b) { S.files.splice(+b.dataset.rmfile, 1); el("filelist").innerHTML = filesHtml(); }
+  });
+}
 function wireForm() {
   var e = EV[S.eventId]; if (!e) return;
+  wireUpload();
   var y = el("f-year");
   if (y && e.minorBelow) y.addEventListener("input", function () {
     var v = +y.value; el("parentbox").hidden = !(v >= e.minorBelow);
@@ -543,6 +581,10 @@ async function submitForm() {
     data.隊員 = mem;
     if (e.adult && !el("f-adult").checked) return bad(e.name + "全體隊員須年滿 16 歲，請勾選確認。");
     if (e.adult && el("f-minor").checked) data.含未成年 = true;
+  } else if (e.kind === "drone") {
+    data.隊名 = val("f-team"); if (!data.隊名) return bad("請填寫單位或團隊名稱。");
+    if (!S.files.length) return bad("請上傳參賽資料（至少 1 個檔案）。");
+    data.附件 = S.files.slice();
   } else if (e.kind === "family") {
     var k = +val("f-kids"); data.兒童人數 = k; data.兒童年齡 = val("f-ages");
     if (!data.兒童年齡) return bad("請填寫兒童年齡。");
@@ -572,7 +614,7 @@ async function submitForm() {
   if (S.mine.some(function (it) { return it.status === "active" && it.code !== S.editCode && it.eventId === e.id && it.slotId === slot.id && it.data.手機 === data.手機 && e.kind !== "diy" && e.kind !== "kids" && e.kind !== "tour"; }))
     return bad("同一手機號碼已在此場次報名。");
   var btn = el("submitbtn"); btn.disabled = true; btn.textContent = "送出中…";
-  var raw = {}; el("regform").querySelectorAll("input,select,textarea").forEach(function (x) { if (x.type === "radio") { if (x.checked) raw["r:" + x.name] = x.value; } else if (x.type === "checkbox") raw[x.id] = x.checked; else if (x.id) raw[x.id] = x.value; });
+  var raw = {}; el("regform").querySelectorAll("input,select,textarea").forEach(function (x) { if (x.type === "file") return; if (x.type === "radio") { if (x.checked) raw["r:" + x.name] = x.value; } else if (x.type === "checkbox") raw[x.id] = x.checked; else if (x.id) raw[x.id] = x.value; });
   var item = old ? Object.assign({}, old, { slotId: slot.id, n: n, data: data, form: raw, updatedAt: Date.now() }) : { id: "r" + Date.now().toString(36) + Math.floor(Math.random() * 1e4), code: newCode(e), eventId: e.id, slotId: slot.id, n: n, data: data, form: raw, status: "active", ts: Date.now() };
   try {
     await saveMine(old ? S.mine.map(function (x) { return x.code === old.code ? item : x; }) : S.mine.concat([item]));
@@ -587,7 +629,7 @@ async function submitForm() {
 /* ---------- 我的報名 ---------- */
 function describe(it) {
   var d = it.data || {}, bits = [];
-  if (d.隊名) bits.push(d.隊名); if (d.項目) bits.push(d.項目);
+  if (d.隊名) bits.push(d.隊名); if (d.項目) bits.push(d.項目); if (d.附件) bits.push("附件 " + d.附件.length + " 個");
   bits.push(it.n + " " + (EV[it.eventId] ? EV[it.eventId].unit : "人")); return bits.join("｜");
 }
 function statusOf(it) {
@@ -730,7 +772,7 @@ function checkinView() {
     var d = it.data || {}, st = statusOf(it), e = EV[it.eventId], sg = needsSig(it), done = !!S.checkin[it.code];
     return '<div class="hit"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3>' + esc(e ? e.name : it.eventId) + "　" + esc(it.code) + '</h3><span class="status ' + st[1] + '">' + st[0] + "</span></div>" +
       "<div>" + esc(slotLabel(it.eventId, it.slotId)) + "｜" + esc(describe(it)) + "</div><div>聯絡人：" + esc(d.聯絡人) + "　手機：" + esc(d.手機) + "</div>" +
-      (d.隊員 ? "<div>隊員：" + esc(d.隊員.join("、")) + "</div>" : "") + (d.孩子 ? "<div>孩子：" + esc(d.孩子.join("、")) + "</div>" : "") +
+      (d.隊員 ? "<div>隊員：" + esc(d.隊員.join("、")) + "</div>" : "") + (d.附件 ? "<div>上傳資料：" + esc(d.附件.join("、")) + "</div>" : "") + (d.孩子 ? "<div>孩子：" + esc(d.孩子.join("、")) + "</div>" : "") +
       (d.法定代理人 ? "<div>未滿 18 歲，法定代理人：" + esc(d.法定代理人) + "</div>" : "") + (d.備註 ? "<div>備註：" + esc(d.備註) + "</div>" : "") +
       (sg && st[1] === "ok" && !done ? '<div class="lab">法定代理人親筆簽名</div><canvas class="sigpad" data-sig="' + it.code + '" width="840" height="260"></canvas><div><button class="btn ghost small" data-sigclear="' + it.code + '">重簽</button></div>' : "") +
       (st[1] === "ok" && !done ? headSelect(it, e) + '<div><button class="btn" data-check="in" data-code="' + it.code + '" data-sig="' + (sg ? 1 : 0) + '">檢錄報到</button></div>' : "") +
