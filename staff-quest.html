@@ -114,21 +114,56 @@ input[type=text], input[type=file] { font: 400 16px var(--sans); padding: 9px 10
 
 </style>
 <style id="kvtheme">
-html:root:not(#x){--bg:#FBF3EA;--surface:#FFFFFF;--soft:#F7E3D3;--ink:#1E2452;--muted:#6B6688;--accent:#2A3274;--accent-ink:#FFFFFF;--gold:#E9B23A;--line:#E8D8CC;--track:#EFE3DA;--ok:#3F8A62;--bad:#B3261E;color-scheme:light}
-body{background:var(--bg)!important}
-header h1,h1{color:var(--accent)!important}
-header{border-bottom-color:var(--gold)!important}
-.kvb{margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px))) 0;position:relative}
-.kvb img{display:block;width:100%;max-height:260px;object-fit:cover;object-position:50% 30%}
-.kvb:after{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(transparent,var(--bg))}
-.btn:not(.ghost){background:var(--accent)!important;border-color:var(--accent)!important}
-.stamp.on i{background:var(--gold)!important;border-color:var(--gold)!important;color:#1E2452!important}
-.stamp.on{color:var(--accent)!important}
-.fortune{border-color:var(--gold)!important;background:#FFF7E8!important}
+/* 霍克尼風格：飽和平塗色塊、田壟條紋、平面硬陰影；配色取自主視覺 */
+html:root:not(#x){--bg:#FFF8E6;--surface:#FFFFFF;--soft:#FFEBB8;--ink:#1D2466;--muted:#5C5A86;--accent:#2B47B5;--accent-ink:#FFFFFF;--gold:#F2B93B;--line:#1D2466;--track:#E9F2C8;--ok:#2F8F3F;--bad:#C2272D;--pink:#E0709F;--green:#5DB53B;--purple:#4B3A9E;color-scheme:light}
+body{background:var(--bg)!important;background-image:repeating-linear-gradient(0deg,transparent 0 22px,rgba(93,181,59,.07) 22px 24px)!important}
+.kvb{margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px))) 0;position:relative;border-bottom:6px solid var(--ink)}
+.kvb img{display:block;width:100%;max-height:300px;object-fit:cover;object-position:50% 20%}
+.kvb:after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:repeating-linear-gradient(90deg,var(--green) 0 40px,var(--gold) 40px 80px,var(--pink) 80px 120px,var(--accent) 120px 160px)}
+header{border-bottom:0!important;padding:22px 0 14px!important}
+h1,header h1{color:var(--accent)!important;letter-spacing:.06em;text-shadow:3px 3px 0 var(--gold)}
+.sub{color:var(--ink)!important;font-weight:500}
+nav{background:var(--bg)!important;border-bottom:3px solid var(--ink)}
+nav button{border:2px solid var(--ink)!important;color:var(--ink)!important;background:#fff!important;font-weight:700!important;box-shadow:3px 3px 0 var(--gold)}
+nav button[aria-current="true"]{background:var(--accent)!important;color:#fff!important;box-shadow:3px 3px 0 var(--pink)}
+h2{color:var(--ink)}
+.cat h2{display:inline-block;background:linear-gradient(transparent 62%,var(--gold) 62%);padding:0 6px}
+.cat span{color:var(--purple)!important;font-weight:700}
+.card,form,.panel,.kpi,.hit,.tablebox,.ticket{border:2px solid var(--ink)!important;border-radius:6px!important;box-shadow:5px 5px 0 var(--green)}
+.grid .card:nth-child(4n+2),.list>*:nth-child(4n+2){box-shadow:5px 5px 0 var(--gold)}
+.grid .card:nth-child(4n+3),.list>*:nth-child(4n+3){box-shadow:5px 5px 0 var(--pink)}
+.grid .card:nth-child(4n+4),.list>*:nth-child(4n+4){box-shadow:5px 5px 0 var(--accent)}
+.ticket{border-style:solid!important;background:#FFF1C9!important}
+.tag{color:#fff!important;background:var(--purple)!important;border-radius:3px!important}
+.chip{border:1.5px solid var(--ink);background:#fff!important;color:var(--ink)!important}
+.chip.live{background:var(--ok)!important;color:#fff!important}
+.chip.gold{background:var(--gold)!important;color:var(--ink)!important}
+.chip.bad{background:var(--bad)!important;color:#fff!important}
+.bar{height:12px!important;border:2px solid var(--ink);border-radius:3px!important;background:#fff!important}
+.bar i{background:repeating-linear-gradient(135deg,var(--green) 0 8px,var(--gold) 8px 16px)!important}
+.bar i.full{background:repeating-linear-gradient(135deg,var(--bad) 0 8px,var(--pink) 8px 16px)!important}
+.btn:not(.ghost){background:var(--accent)!important;border:2px solid var(--ink)!important;color:#fff!important;border-radius:4px!important;box-shadow:3px 3px 0 var(--gold)}
+.btn.ghost{background:#fff!important;color:var(--accent)!important;border:2px solid var(--accent)!important;border-radius:4px!important}
+.btn[disabled]{box-shadow:none}
+input,select,textarea{border:2px solid var(--ink)!important;border-radius:4px!important;background:#fff!important}
+.opts label{border:2px solid var(--ink)!important;border-radius:4px!important;background:#fff!important}
+.opts label:has(input:checked){background:var(--gold)!important;border-color:var(--ink)!important}
+.notice{background:#E9F6D2!important;border:2px solid var(--green)!important;border-left:8px solid var(--green)!important;border-radius:4px!important}
+.turn{border:2px solid var(--ink);border-radius:4px!important;background:#fff!important}
+.turn.live{background:var(--ok)!important;color:#fff!important}
+.turn.bad{background:var(--bad)!important;color:#fff!important}
+.turn.gold{background:var(--gold)!important}
+th{background:var(--accent)!important;color:#fff!important}
+td,th{border-bottom:1px solid #C9C6E6!important}
+.fortune{border-color:var(--ink)!important;background:#FFF1C9!important}
 .fortune b,.big,.code,.ticket .code,.kpi b{color:var(--accent)!important}
-.notice{border-left-color:var(--gold)!important}
-.tag{color:var(--accent)!important;background:var(--soft)!important}
+.kpi:nth-child(3n+2) b{color:var(--purple)!important}.kpi:nth-child(3n+3) b{color:#C0457A!important}
+.stamp.on i{background:var(--gold)!important;border-color:var(--ink)!important;color:var(--ink)!important}
+.stamp.on{color:var(--accent)!important}
 .intro .ir b{color:#8A5A12!important}
+.sigpad{border:2px dashed var(--accent)!important;background:#fff!important}
+.empty{border:2px dashed var(--purple)!important;color:var(--purple)!important}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--pink)!important}
 </style>
 
 
